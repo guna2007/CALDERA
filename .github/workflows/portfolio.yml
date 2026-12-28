@@ -1,0 +1,25 @@
+name: Check published simulation
+on:
+  push:
+    branches: [main, gh-pages]
+    paths: ['dashboard/tests/published.mjs', 'index.html', 'assets/**']
+permissions:
+  contents: read
+jobs:
+  public:
+    if: github.repository == 'guna2007/CALDERA'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: dashboard/.nvmrc
+      - working-directory: dashboard
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          node tests/published.mjs

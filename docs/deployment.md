@@ -69,6 +69,8 @@ python -m http.server 4173 --bind 127.0.0.1 --directory dist/replay
 
 Inspect the file list and browser network requests. Only bundled local assets should load. Exercise deep links and playback, check the recorded provenance, and require all six cases. An unavailable recording blocks release. Copy only `dashboard/dist/replay/` contents to a static root. Never upload the project root, source fixtures, or live distribution.
 
+The public [replay](https://guna2007.github.io/CALDERA/) uses the gh-pages branch root. Only the audited replay files and .nojekyll belong there. The separate Actions-based workflow is an option if the source is changed.
+
 For [GitHub Pages via Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), set Settings → Pages → Source to GitHub Actions. Restrict the github-pages environment to main, then dispatch **Publish replay** on main after authorization. Verify the deployment URL reported by the job using an unauthenticated browser. Retest on a subpath with the local services stopped. Use Settings → Pages → Unpublish site to remove the site. Remove or disable the workflow if publication is withdrawn.
 
 ## Private VM
