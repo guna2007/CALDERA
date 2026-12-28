@@ -1,0 +1,20 @@
+{
+  "raw": 10000,
+  "unique_templates": 5,
+  "clusters": 5,
+  "trace_groups": 5,
+  "persisted_incidents": 5,
+  "missed_pairs": 0,
+  "false_pairs": 0,
+  "elapsed_ms": 110.661,
+  "durable": 10000,
+  "assigned": 10000,
+  "incidents": 5,
+  "completed": 10000,
+  "failed": 0,
+  "seed": 842,
+  "python": "3.11.15",
+  "cores": 4,
+  "mode": "simulated",
+  "drained_seconds": 93.80997382000001
+}

@@ -18,14 +18,16 @@ uv sync --locked --extra semantic
 uv run --extra semantic python -m caldera.worker.knowledge
 ```
 
-Mount the resulting ignored `.models` directory read-only. The Compose file already does this. Set `SEMANTIC=1` in the local ignored `.env` file before rebuilding. Leave `CALDERA_MODE=offline` for deterministic generation with semantic retrieval. Restart processes after changing assets. The following Apache-2.0 model revisions are pinned in code.
+Mount the resulting ignored `.models` directory read-only. The Compose file already does this. Set `SEMANTIC=1` in the local ignored `.env` file before rebuilding. Leave `CALDERA_MODE=offline` for deterministic generation with semantic retrieval. Restart processes after changing assets. The semantic check uses the same model revisions with a private PostgreSQL and Redis stack. The following Apache-2.0 model revisions are pinned in code.
 
 | Purpose | Official registry | Revision |
 | --- | --- | --- |
 | 384-dimensional normalized embeddings | [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/api/models/sentence-transformers/all-MiniLM-L6-v2) | `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` |
 | Passage reranking | [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/api/models/cross-encoder/ms-marco-MiniLM-L6-v2) | `233902d25c440f23af6f7d6e94d2946bac0bee0a` |
 
-For local generation, first review the [Qwen 2.5 3B registry and research license](https://registry.ollama.com/library/qwen2.5:3b). The 1.9 GB Q4_K_M entry inspected has digest prefix `357c53fb659c`. Allow extra RAM for context and runtime overhead. The tag can move. Check the listed ID after pulling and retain a record of the actual ID used. Only proceed with a compatible license and the expected revision.
+For a smaller CPU run, use [Qwen 2.5 0.5B](https://ollama.com/library/qwen2.5:0.5b), Apache 2.0, 398 MB, Q4_K_M, ID prefix `a8b0c5157701`. The isolated inference check uses this variant. Substitute `qwen2.5:0.5b` in the commands and settings below. Inspect the ID before inference. A small model can produce structurally valid but incorrect results. The engine rejects unsupported diagnoses and unknown citations even when the model repeats them.
+
+For the larger local generation option, first review the [Qwen 2.5 3B registry and research license](https://registry.ollama.com/library/qwen2.5:3b). The 1.9 GB Q4_K_M entry inspected has digest prefix `357c53fb659c`. Allow extra RAM for context and runtime overhead. The tag can move. Check the listed ID after pulling and retain a record of the actual ID used. Only proceed with a compatible license and the expected revision.
 
 ```sh
 docker compose --profile models up -d ollama

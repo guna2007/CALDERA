@@ -8,6 +8,17 @@ The public site is a six-case **recorded simulation**. The backend runs privatel
 
 ![Recorded overview with four diagnosed, one inconclusive and one degraded case](docs/screenshots/overview-1440.png)
 
+## What the tests established
+
+| Synthetic experiment | Result |
+| --- | --- |
+| Offline webhook acceptance | 12,000 steady and 6,000 burst requests, zero observed loss, 7.89 ms steady p95 |
+| Stack replay | 10,000 records assigned to five completed incidents |
+| Verified semantic reuse | 5.41 ms p95 after embedding, 1,000 matches and zero false hits on 100 deployment mismatches |
+| Real Qwen 2.5 0.5B with lexical retrieval | 13/27 correct causes and 0/3 correct abstentions, below both targets |
+
+[Measurement details](reports/README.md) separate CPU model results from deterministic simulations. These runs used isolated GitHub-hosted Linux runners. They establish no production or customer performance.
+
 ## Run from a clean clone
 
 Use Python 3.11, uv 0.13.13, Docker with Compose v2.40.3 or compatible and Node 22.14.0. Start Docker first. A network connection is needed for the first install. No model, API key or cloud account is required.

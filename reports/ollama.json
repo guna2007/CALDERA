@@ -1,0 +1,65 @@
+{
+  "seed": 842,
+  "platform": "Linux",
+  "cpu": "",
+  "cores": 4,
+  "python": "3.11.15",
+  "versions": {
+    "pydantic": "2.14.4",
+    "httpx": "0.29.0",
+    "sentence-transformers": null
+  },
+  "mode": "ollama",
+  "model": "qwen2.5:0.5b",
+  "strong_model": "qwen2.5:0.5b",
+  "semantic": false,
+  "rubric_sha256": "4199de77d1e79bd5835f9460d975836fd61e08e5d62f11e9f47db0c042b87e5f",
+  "development": {
+    "diagnosed": 3,
+    "degraded": 7
+  },
+  "interpretation": "Local inference on synthetic cases",
+  "held_out": {
+    "correct": 13,
+    "miss": 14,
+    "diagnosed": 13,
+    "abstained": 0,
+    "degraded": 17,
+    "correct_abstentions": 0,
+    "unsupported": 0,
+    "retrieved": 27,
+    "diagnosable": 27,
+    "ambiguous": 3,
+    "coverage": 0.43333333333333335,
+    "abstention_precision": null,
+    "abstention_recall": 0,
+    "recall_at_3": 1,
+    "mrr": 1
+  },
+  "compression": {
+    "raw": 10000,
+    "unique_templates": 5,
+    "clusters": 5,
+    "trace_groups": 5,
+    "persisted_incidents": null,
+    "missed_pairs": 0,
+    "false_pairs": 0,
+    "elapsed_ms": 127.605
+  },
+  "warm": {
+    "storage": "isolated memory, exact signature",
+    "matching_requests": 1000,
+    "p95_ms": 0.0456,
+    "hits": 1000,
+    "mismatch_controls": 100,
+    "false_hits": 0,
+    "embedding_p95_ms": null,
+    "engine_p95_ms": 0.5091,
+    "alert_to_result_p95_ms": null
+  },
+  "token_trial": {
+    "status": "unrun",
+    "reason": "Requires explicit local Ollama trial"
+  },
+  "elapsed_seconds": 136.506
+}

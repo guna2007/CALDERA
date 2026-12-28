@@ -2,7 +2,7 @@ name: Check published simulation
 on:
   push:
     branches: [main, gh-pages]
-    paths: ['dashboard/tests/published.mjs', 'index.html', 'assets/**']
+    paths: ['dashboard/tests/published.mjs', 'index.html', 'assets/**', 'dashboard/src/replays.json']
 permissions:
   contents: read
 jobs:

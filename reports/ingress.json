@@ -1,0 +1,59 @@
+{
+  "mode": "offline",
+  "python": "3.11.18",
+  "cpu": "x86_64",
+  "cores": 4,
+  "httpx": "0.29.0",
+  "seed": "sequential",
+  "warmup": {
+    "environment": "load-e60da35afcf34a5a9f34d12c60efa6a1",
+    "target_per_second": 20,
+    "duration_s": 60,
+    "elapsed_s": 59.956033808000015,
+    "responses": {
+      "202": 1200
+    },
+    "unique_accepted": 1200,
+    "accepted_per_min": 1200.8799686545133,
+    "p95_ms": 7.475267200002378,
+    "missing": 0,
+    "dlq": 0,
+    "unfinished": 0,
+    "completed": 1200,
+    "drain_s": 1.0396750199999758
+  },
+  "steady": {
+    "environment": "load-df13e79cd5294d0fbd238df2dcd0ce4f",
+    "target_per_second": 20,
+    "duration_s": 600,
+    "elapsed_s": 599.955462469,
+    "responses": {
+      "202": 12000
+    },
+    "unique_accepted": 12000,
+    "accepted_per_min": 1200.089081674463,
+    "p95_ms": 7.894295400041074,
+    "missing": 0,
+    "dlq": 0,
+    "unfinished": 0,
+    "completed": 12000,
+    "drain_s": 1.079030950999936
+  },
+  "burst": {
+    "environment": "load-875352991f0b48ae8b1b954152166f12",
+    "target_per_second": 100,
+    "duration_s": 60,
+    "elapsed_s": 59.995462693000036,
+    "responses": {
+      "202": 6000
+    },
+    "unique_accepted": 6000,
+    "accepted_per_min": 6000.453765014516,
+    "p95_ms": 8.235126300047568,
+    "missing": 0,
+    "dlq": 0,
+    "unfinished": 0,
+    "completed": 6000,
+    "drain_s": 7.536789175999957
+  }
+}

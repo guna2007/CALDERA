@@ -49,7 +49,7 @@ The rehearsal tags the two built images as earlier and later versions and runs a
 
 ## Automated checks and static publication
 
-Push and pull request checks use locked dependencies, run Python and service tests, repeat migrations, exercise offline demos, build the proxy, rehearse rollback and stop the services. The dashboard then runs both builds, schema and release checks, and Chromium against static files. A successful run produces a downloadable **replay** artifact. Neither normal pushes nor pull requests publish images or deploy a site. Model downloads, paid APIs and real inference are excluded.
+Push and pull request checks use locked dependencies, run Python and service tests, repeat migrations, exercise offline demos, build the proxy, rehearse rollback and stop the services. The dashboard then runs both builds, schema and release checks, and Chromium against static files. A successful run produces a downloadable **replay** artifact. Neither normal pushes nor pull requests publish images or deploy a site. The standard Verify job uses no model downloads or paid APIs. Separate path-filtered public-runner checks cover CPU-only Ollama, private MiniLM retrieval, load and stack-trace reconciliation. Their workflow files document the exact commands and triggers. No hosted inference key is available to any job.
 
 To inspect the exact public artifact locally after an executed synthetic export, use a POSIX shell or PowerShell 7.4+ for UTF-8 redirection.
 
