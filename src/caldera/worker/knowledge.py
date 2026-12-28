@@ -12,7 +12,7 @@ from hashlib import sha256
 from pathlib import Path
 from threading import Lock
 
-from .signals import Strict, template
+from .signals import Strict, event_template, template
 
 REVISIONS = {
     "sentence-transformers/all-MiniLM-L6-v2": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
@@ -91,7 +91,7 @@ def sql(statement):
 def context(alerts):
     deployments = {a.get("deployment_id") for a in alerts}
     services = {a["service"] for a in alerts}
-    signature = "\n".join(sorted({template(a["message"]) for a in alerts}))
+    signature = "\n".join(sorted({event_template(a) for a in alerts}))
     return {
         "env": alerts[0]["environment"],
         "svc": alerts[0]["service"],
@@ -105,8 +105,8 @@ async def verify(session, alerts, result, review):
         return
     if not (
         review.get("reviewer")
-        and review.get("corrected_cause", "").strip()
-        and review.get("resolution", "").strip()
+        and (review.get("corrected_cause") or "").strip()
+        and (review.get("resolution") or "").strip()
         and review.get("evidence_ids")
         and set(review["evidence_ids"]) <= {e["id"] for e in result["evidence"]}
     ):

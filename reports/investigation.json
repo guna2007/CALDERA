@@ -1,0 +1,65 @@
+{
+  "seed": 842,
+  "platform": "Windows",
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "cores": 16,
+  "python": "3.11.5",
+  "versions": {
+    "pydantic": "2.11.5",
+    "httpx": "0.28.1",
+    "sentence-transformers": null
+  },
+  "mode": "offline",
+  "model": "simulated-small",
+  "strong_model": "simulated-strong",
+  "semantic": false,
+  "rubric_sha256": "4199de77d1e79bd5835f9460d975836fd61e08e5d62f11e9f47db0c042b87e5f",
+  "development": {
+    "diagnosed": 7,
+    "inconclusive": 3
+  },
+  "interpretation": "Simulated logic checks only",
+  "held_out": {
+    "correct": 27,
+    "miss": 0,
+    "diagnosed": 27,
+    "abstained": 3,
+    "degraded": 0,
+    "correct_abstentions": 3,
+    "unsupported": 0,
+    "retrieved": 27,
+    "diagnosable": 27,
+    "ambiguous": 3,
+    "coverage": 0.9,
+    "abstention_precision": 1.0,
+    "abstention_recall": 1.0,
+    "recall_at_3": 1.0,
+    "mrr": 1.0
+  },
+  "compression": {
+    "raw": 10000,
+    "unique_templates": 5,
+    "clusters": 5,
+    "trace_groups": 5,
+    "persisted_incidents": null,
+    "missed_pairs": 0,
+    "false_pairs": 0,
+    "elapsed_ms": 300.299
+  },
+  "warm": {
+    "storage": "isolated memory, exact signature",
+    "matching_requests": 1000,
+    "p95_ms": 0.0918,
+    "hits": 1000,
+    "mismatch_controls": 100,
+    "false_hits": 0,
+    "embedding_p95_ms": null,
+    "engine_p95_ms": 1.1629,
+    "alert_to_result_p95_ms": null
+  },
+  "token_trial": {
+    "status": "unrun",
+    "reason": "Requires explicit local Ollama trial"
+  },
+  "elapsed_seconds": 1.468
+}

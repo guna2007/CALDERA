@@ -68,10 +68,17 @@ def ordered(alerts):
     return events
 
 
+def event_template(a):
+    message = a["message"]
+    if a.get("stack_trace"):
+        message += "\n" + a["stack_trace"]
+    return template(message)
+
+
 def cluster(events, embed=None):
     groups = defaultdict(list)
     for a in events:
-        groups[a["service"], template(a["message"])].append(a)
+        groups[a["service"], event_template(a)].append(a)
     vectors = {}
     if embed:
         unique = list(dict.fromkeys(t for _, t in groups))

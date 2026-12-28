@@ -179,7 +179,7 @@ def compression(rows):
     # A trace ID is ground truth here. Compute pair errors using cluster membership.
     by_template = defaultdict(Counter)
     for a in rows:
-        by_template[signals.template(a["message"])][a["trace_id"]] += 1
+        by_template[signals.event_template(a)][a["trace_id"]] += 1
 
     def pairs(n):
         return n * (n - 1) // 2

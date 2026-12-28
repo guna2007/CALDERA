@@ -36,6 +36,11 @@ jobs:
           CALDERA_INTEGRATION=1 uv run --locked pytest tests/test_integration.py
           uv run --locked caldera demo
           uv run --locked caldera export-replay > dashboard/src/replays.json
+      - name: Verify live console and recovery
+        run: |
+          (cd dashboard && npm ci && npx playwright install --with-deps chromium && node tests/connected.mjs)
+          uv run --locked python scripts/failures.py
+          docker compose stats --no-stream
       - name: Private proxy image
         run: docker build -f deploy/Dockerfile -t caldera-proxy:check .
       - name: Backup, reload and rehearse compatible rollback
@@ -45,13 +50,11 @@ jobs:
       - name: Both dashboards and offline browser audit
         working-directory: dashboard
         run: |
-          npm ci
           npm run typecheck
           npm test
           npm run build:live
           npm run build:replay
           npm run verify
-          npx playwright install --with-deps chromium
           npm run browser
       - uses: actions/upload-artifact@v7
         with:

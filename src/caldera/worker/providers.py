@@ -157,6 +157,8 @@ async def generate(session, mode, complex_case, evidence, passages, cause, requi
     usage = None
     if outage:
         return None, "simulated-outage", None
+    required_set = set(required)
+    evidence = sorted(evidence, key=lambda e: e.id not in required_set)
     for attempt in range(2):
         messages = messages_for(evidence, passages, attempt)
         available = {e["id"] for e in json.loads(messages[1]["content"])["events"]}
@@ -173,7 +175,13 @@ async def generate(session, mode, complex_case, evidence, passages, cause, requi
                 raise
             except (httpx.TransportError, TimeoutError, httpx.HTTPStatusError) as exc:
                 response = getattr(exc, "response", None)
-                retry = response.headers.get("Retry-After", "30") if response is not None else "0"
+                retry = (
+                    response.headers.get(
+                        "Retry-After", "30" if response.status_code == 429 else "0"
+                    )
+                    if response is not None
+                    else "0"
+                )
                 transient = (
                     response is None
                     or response.status_code in (408, 429)
@@ -182,6 +190,8 @@ async def generate(session, mode, complex_case, evidence, passages, cause, requi
                 circuit.finish(transient, int(retry) if retry.isdigit() else 30)
                 if not transient or response is not None and response.status_code == 429:
                     break
+                if mode == "ollama" and os.getenv("OLLAMA_ALLOW_FALLBACK") == "yes" and not attempt:
+                    model = model_for("ollama", False)
                 continue
             except Exception:  # noqa: BLE001 - fail closed on malformed provider or budget failures
                 circuit.finish()

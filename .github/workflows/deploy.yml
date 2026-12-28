@@ -1,0 +1,79 @@
+name: Deploy private VM
+on:
+  workflow_dispatch:
+    inputs:
+      release_run:
+        description: Successful manual GHCR Release workflow run ID
+        type: string
+        required: true
+      dry_run:
+        description: Validate release and VM config only
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: private-vm
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify release origin and immutable references
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.release_run }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
+            jq -e --arg sha "$GITHUB_SHA" '
+              .path == ".github/workflows/release.yml" and
+              .event == "workflow_dispatch" and .head_branch == "main" and
+              .conclusion == "success" and .head_sha == $sha'
+          gh run download "$RUN_ID" --name release --dir verified
+          python3 deploy/check.py verified/images.env "$GITHUB_SHA"
+          cp verified/images.env images.env
+          tar czf bundle.tar.gz images.env compose.yaml deploy/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-bundle
+          path: bundle.tar.gz
+          if-no-files-found: error
+  rollout:
+    if: inputs.dry_run == false
+    needs: validate
+    environment: production
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: verified-bundle
+      - name: Deliver via pinned SSH
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_KEY: ${{ secrets.VM_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          umask 077
+          [[ "$VM_HOST" =~ ^[[:alnum:]][[:alnum:].-]*$ ]]
+          [[ "$VM_USER" =~ ^[a-z_][a-z_0-9-]*$ ]]
+          test -n "$VM_KEY" && test -n "$VM_KNOWN_HOSTS" || exit 1
+          key=$(mktemp)
+          hosts=$(mktemp)
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "$VM_KEY" > "$key"
+          printf '%s\n' "$VM_KNOWN_HOSTS" > "$hosts"
+          target="/srv/caldera/releases/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ssh -i "$key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile="$hosts" "$VM_USER@$VM_HOST" \
+              "umask 077 && mkdir '$target' && cd '$target' && tar xzf - && bash deploy/deploy.sh '$GITHUB_SHA'" \
+              < bundle.tar.gz

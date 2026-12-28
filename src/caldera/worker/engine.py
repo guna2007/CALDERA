@@ -3,6 +3,7 @@
 import asyncio
 import os
 import re
+from datetime import datetime
 from time import monotonic
 from typing import Literal
 
@@ -79,14 +80,15 @@ def collect(events):
         unique.setdefault(key, a)
     rows = list(unique.values())
     evidence = signals.fetch_related_logs(rows)
-    for source, tool in (
-        ("metrics", signals.check_service_health),
-        ("git", signals.fetch_recent_git_commits),
-        ("traces", signals.query_trace_dependencies),
-    ):
-        if any(a["source"] == source for a in rows):
-            evidence.extend(tool(rows))
-    return sorted(evidence, key=lambda e: (e.occurred_at, e.id))
+    sources = {a["source"] for a in rows}
+    if "metrics" in sources:
+        evidence.extend(signals.check_service_health(rows))
+    # Reserve one slot for runbooks. Prefer trace edges over optional commit metadata.
+    if "traces" in sources:
+        evidence.extend(signals.query_trace_dependencies(rows))
+    elif "git" in sources:
+        evidence.extend(signals.fetch_recent_git_commits(rows))
+    return sorted(evidence, key=lambda e: (datetime.fromisoformat(e.occurred_at), e.id))
 
 
 async def investigate(incident_id, revision, alerts, *, session=None, redis=None, outage=False):
@@ -96,7 +98,12 @@ async def investigate(incident_id, revision, alerts, *, session=None, redis=None
         session = MemoryStore()
     mode = os.getenv("CALDERA_MODE", "offline")
     services = sorted({a["service"] for a in events})
-    evidence = collect(events)
+    collection_failed = False
+    try:
+        evidence = await asyncio.wait_for(asyncio.to_thread(collect, events), 2)
+    except TimeoutError:
+        evidence = []
+        collection_failed = True
     candidate, points, required, contradictions = assess(evidence)
     eligible = allowed(points, contradictions, bool(required))
     limitations = []
@@ -104,7 +111,10 @@ async def investigate(incident_id, revision, alerts, *, session=None, redis=None
     passages = []
     previous = proposal = usage = vector = None
     route = "unavailable"
-    cacheable = eligible and knowledge.context(events)["dep"] and not outage
+    # At most four tools, counting read-only snapshot queries.
+    calls = 1 + int(any(a["source"] == "metrics" for a in events))
+    calls += int(any(a["source"] in {"git", "traces"} for a in events))
+    cacheable = calls <= 2 and eligible and knowledge.context(events)["dep"] and not outage
     try:
         # Leave time to validate and serialize before the worker's hard deadline.
         async with asyncio.timeout_at(
@@ -120,9 +130,7 @@ async def investigate(incident_id, revision, alerts, *, session=None, redis=None
                     limitations.append("Embedding failed.")
             if vector is None:
                 limitations.append("Templates and BM25 only. Semantic models unavailable.")
-            # Three enrichment tools exhaust the non-retrieval budget.
-            enrichments = {e.tool for e in evidence} - {"fetch_related_logs"}
-            if cacheable and len(enrichments) <= 2:
+            if cacheable:
                 try:
                     previous = await asyncio.wait_for(
                         fetch_previous_incidents(
@@ -138,7 +146,9 @@ async def investigate(incident_id, revision, alerts, *, session=None, redis=None
                 )
             except Exception:  # noqa: BLE001 - a retrieval outage cannot erase primary evidence
                 limitations.append("Runbook search unavailable.")
-            if previous:
+            if collection_failed:
+                limitations.append("Evidence collection deadline reached.")
+            elif previous:
                 proposal = providers.Proposal(cause=previous[1], evidence_ids=required)
                 route = "verified-reuse"
                 if vector is None:

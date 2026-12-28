@@ -1,0 +1,51 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Authorize pushing both images to GHCR
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+  images:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build SHA tags
+        run: |
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build -t "$prefix/backend:$GITHUB_SHA" .
+          docker build -f deploy/Dockerfile -t "$prefix/proxy:$GITHUB_SHA" .
+      - name: Push and record manifest
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "RELEASE_SHA=$GITHUB_SHA" > images.env
+          for image in backend proxy; do
+            tag="$prefix/$image:$GITHUB_SHA"
+            docker push "$tag"
+            ref=$(docker image inspect "$tag" --format '{{index .RepoDigests 0}}')
+            echo "${image^^}_IMAGE=$ref" >> images.env
+          done
+          python deploy/check.py images.env "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v7
+        if: inputs.publish
+        with:
+          name: release
+          path: images.env
+          if-no-files-found: error
