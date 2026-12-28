@@ -1,0 +1,37 @@
+name: Synthetic ingress benchmark
+on:
+  push:
+    branches: [main]
+    paths: ['src/caldera/feedback/load.py']
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      COMPOSE_PROJECT_NAME: bench${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install uv==0.13.13
+      - run: |
+          uv sync --locked
+          uv run --locked caldera setup
+          docker compose up --build -d --wait --wait-timeout 180
+          set -o pipefail
+          uv run --locked caldera load | tee ingress.json
+          python - <<'PY'
+          import json
+          results = json.load(open("ingress.json"))
+          for key in ("warmup", "steady", "burst"):
+              row = results[key]
+              assert row["unique_accepted"] > 0 and not row["missing"] and not row["unfinished"] and not row["dlq"], row
+          PY
+      - if: always()
+        run: if test -f .env; then docker compose down; fi
