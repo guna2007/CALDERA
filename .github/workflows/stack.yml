@@ -1,0 +1,40 @@
+name: Stack trace reconciliation
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/stack_replay.py']
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: stack${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install uv==0.13.13
+      - run: |
+          uv sync --locked
+          uv run --locked caldera setup
+          docker compose up -d --build --wait --wait-timeout 180
+          docker compose exec -T gateway python - < scripts/stack_replay.py
+          for case in ambiguous outage cache deploy; do
+            uv run --locked caldera demo --scenario "$case" > "$case.json"
+          done
+          python - <<'PY'
+          import json
+          for case, expected in [('ambiguous','inconclusive'), ('outage','degraded'), ('cache','diagnosed'), ('deploy','diagnosed')]:
+              result=json.load(open(case+'.json'))["result"]
+              print(case,result["outcome"],result["cache_status"])
+              assert result["outcome"]==expected
+              if case=="cache":
+                  assert result["cache_status"]=="hit" and result["prior_incident_id"]
+          PY
+      - if: always()
+        run: if test -f .env; then docker compose down; fi
