@@ -212,7 +212,9 @@ async def maintain():
 
 async def handle(message):
     async with message.process(requeue=True):
-        with tracer.start_as_current_span("consume", context=extract(message.headers or {})):
+        with tracer.start_as_current_span(
+            "consume", context=extract(message.headers or {})
+        ) as span:
             ref = message.body.decode()
             if message.type == "alert":
                 async with factory().begin() as s:
@@ -221,6 +223,15 @@ async def handle(message):
                 await process(ref)
             else:
                 raise ValueError("Unknown delivery")
+            print(
+                json.dumps(
+                    {
+                        "event": "processed",
+                        "kind": message.type,
+                        "trace_id": format(span.get_span_context().trace_id, "032x"),
+                    }
+                )
+            )
 
 
 async def main():

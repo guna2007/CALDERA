@@ -19,6 +19,7 @@ def factory():
         create_async_engine(
             os.environ["DATABASE_URL"],
             pool_pre_ping=True,
+            hide_parameters=True,
             connect_args={"timeout": 3, "command_timeout": 15},
         )
     )

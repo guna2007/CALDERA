@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from caldera.shared.contracts import Alert, Demo
 from caldera.shared.db import detail, enqueue, factory, one, run, uid
 from caldera.shared.http import application, limit, scope
-from caldera.worker.signals import template
+from caldera.worker.signals import event_template
 
 from .relay import relay
 
@@ -44,7 +44,7 @@ async def persist(s, a):
         dt=a.occurred_at,
         trace=body.get("trace_id"),
         body=json.dumps(body),
-        template=template(body["message"]),
+        template=event_template(body),
     )
     if row:
         await enqueue(s, "alert", aid)

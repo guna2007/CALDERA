@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import time
+from pathlib import Path
 from uuid import uuid4
 
 import httpx
@@ -113,6 +114,17 @@ def main():
         == "2"
     )
     assert int(query(f"SELECT attempts FROM jobs WHERE incident_id='{iid}' AND revision=2")) >= 2
+    compose("stop", "worker")
+    try:
+        with Path("scripts/retry_drill.py").open("rb") as source:
+            subprocess.run(
+                [*COMPOSE, "exec", "-T", "gateway", "python", "-"],
+                stdin=source,
+                check=True,
+                timeout=70,
+            )
+    finally:
+        compose("start", "worker")
     print("Broker and Redis downtime, late evidence, worker death and lease recovery passed")
 
 

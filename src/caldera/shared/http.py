@@ -39,13 +39,22 @@ def application(lifespan=None):
 
     @app.middleware("http")
     async def observe(request, call_next):
-        with tracer.start_as_current_span("http." + request.method):
+        with tracer.start_as_current_span("http." + request.method) as span:
             try:
                 response = await call_next(request)
             except (SQLAlchemyError, OSError, TimeoutError):
                 response = JSONResponse({"detail": "Storage unavailable"}, 503)
             requests.labels(response.status_code).inc()
-            print(json.dumps({"event": "request", "status": response.status_code}), flush=True)
+            print(
+                json.dumps(
+                    {
+                        "event": "request",
+                        "status": response.status_code,
+                        "trace_id": format(span.get_span_context().trace_id, "032x"),
+                    }
+                ),
+                flush=True,
+            )
             return response
 
     @app.exception_handler(RequestValidationError)

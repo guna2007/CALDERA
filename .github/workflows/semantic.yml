@@ -27,8 +27,9 @@ jobs:
           uv run --locked caldera setup
           docker compose build migrate
           mkdir -p .models
-          docker run --rm -v "$PWD/.models:/models" -e CALDERA_MODELS=/models -e HF_HUB_DISABLE_XET=1 "$COMPOSE_PROJECT_NAME-backend:dev" python -m caldera.worker.knowledge
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e HF_HOME=/tmp/hf -v "$PWD/.models:/models" -e CALDERA_MODELS=/models -e HF_HUB_DISABLE_XET=1 "$COMPOSE_PROJECT_NAME-backend:dev" python -m caldera.worker.knowledge
           docker compose up -d --no-build --wait --wait-timeout 180
           docker compose exec -T -e OMP_NUM_THREADS=2 feedback python -m caldera.feedback.warm
       - if: always()
         run: if test -f .env; then docker compose down; fi
+
