@@ -1,0 +1,57 @@
+{
+  "seed": 842,
+  "platform": "Linux",
+  "cpu": "",
+  "cores": 4,
+  "python": "3.11.15",
+  "versions": {
+    "pydantic": "2.14.4",
+    "httpx": "0.29.0",
+    "sentence-transformers": null
+  },
+  "mode": "ollama",
+  "model": "qwen2.5:0.5b",
+  "strong_model": "qwen2.5:0.5b",
+  "semantic": false,
+  "rubric_sha256": "4199de77d1e79bd5835f9460d975836fd61e08e5d62f11e9f47db0c042b87e5f",
+  "development": {
+    "degraded": 10
+  },
+  "interpretation": "Local inference on synthetic cases",
+  "held_out": {
+    "correct": 0,
+    "miss": 27,
+    "diagnosed": 0,
+    "abstained": 0,
+    "degraded": 30,
+    "correct_abstentions": 0,
+    "unsupported": 0,
+    "retrieved": 27,
+    "diagnosable": 27,
+    "ambiguous": 3,
+    "coverage": 0,
+    "abstention_precision": null,
+    "abstention_recall": 0,
+    "recall_at_3": 1,
+    "mrr": 1
+  },
+  "compression": {
+    "raw": 10000,
+    "unique_templates": 5,
+    "clusters": 5,
+    "trace_groups": 5,
+    "persisted_incidents": null,
+    "missed_pairs": 0,
+    "false_pairs": 0,
+    "elapsed_ms": 131.972
+  },
+  "warm": {
+    "status": "unavailable",
+    "reason": "Seed was not diagnosed"
+  },
+  "token_trial": {
+    "status": "unrun",
+    "reason": "Requires explicit local Ollama trial"
+  },
+  "elapsed_seconds": 167.695
+}

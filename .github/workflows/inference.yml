@@ -34,6 +34,13 @@ jobs:
           docker compose --profile models up --build -d --wait --wait-timeout 180
       - name: Run real generation on synthetic cases with lexical retrieval
         run: |
+          docker compose exec -T feedback python - <<'PY'
+          import asyncio
+          from caldera.worker import providers, engine
+          from caldera.feedback.evaluation import materialize
+          rows=materialize(["orders","Connection pool exhausted","Pool utilization 100%"],0)
+          print(asyncio.run(providers.remote("ollama","qwen2.5:0.5b",providers.messages_for(engine.collect(rows),[],False),None)))
+          PY
           docker compose exec -T feedback caldera eval > local.json
           cat local.json
           python - <<'PY'

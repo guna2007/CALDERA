@@ -101,6 +101,23 @@ async def remote(mode, model, messages, session):
         if url not in {"http://127.0.0.1:11434", "http://localhost:11434", "http://ollama:11434"}:
             raise ValueError("Unapproved model endpoint")
         url += "/api/chat"
+        # Bound the output vocabulary to the public taxonomy and visible event IDs.
+        # Never constrain decoding to the expected family or an evaluator label.
+        rows = json.loads(messages[1]["content"]).get("events", [])
+        if rows and all("service" in e and "id" in e for e in rows):
+            labels = [
+                f"{svc}: {family}"
+                for svc in sorted({e["service"] for e in rows})
+                for family in FAMILIES
+            ]
+            schema["properties"]["cause"] = {
+                "anyOf": [{"type": "string", "enum": labels}, {"type": "null"}]
+            }
+            schema["properties"]["evidence_ids"] = {
+                "type": "array",
+                "maxItems": len(rows),
+                "items": {"type": "string", "enum": [e["id"] for e in rows]},
+            }
         payload = {
             "model": model,
             "messages": messages,
