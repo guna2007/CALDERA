@@ -1,0 +1,25 @@
+{
+    admin off
+    persist_config off
+}
+
+:8080 {
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'"
+    }
+    handle_path /api/gateway/* {
+        reverse_proxy gateway:8000
+    }
+    handle_path /api/feedback/* {
+        reverse_proxy feedback:8001
+    }
+    handle /api/* {
+        respond 404
+    }
+    handle {
+        root * /srv
+        file_server
+    }
+}

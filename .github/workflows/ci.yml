@@ -1,0 +1,62 @@
+name: Verify
+on: [push, pull_request, workflow_call]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: ci${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: dashboard/.nvmrc
+      - run: python -m pip install uv==0.13.13
+      - name: Backend and delivery checks
+        run: |
+          uv sync --locked
+          uv run --locked ruff check .
+          uv run --locked pytest
+          python deploy/check.py
+          python -m unittest discover -s deploy
+          for script in deploy/*.sh; do bash -n "$script"; done
+          uv run --locked caldera setup
+          docker compose config -q
+      - name: Offline service checks
+        run: |
+          docker compose up --build -d --wait --wait-timeout 180
+          docker compose run --rm --no-deps migrate
+          CALDERA_INTEGRATION=1 uv run --locked pytest tests/test_integration.py
+          uv run --locked caldera demo
+          uv run --locked caldera export-replay > dashboard/src/replays.json
+      - name: Private proxy image
+        run: docker build -f deploy/Dockerfile -t caldera-proxy:check .
+      - name: Backup, reload and rehearse compatible rollback
+        run: python deploy/rollout.py rehearse
+      - if: always()
+        run: if test -f .env; then docker compose down; fi
+      - name: Both dashboards and offline browser audit
+        working-directory: dashboard
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build:live
+          npm run build:replay
+          npm run verify
+          npx playwright install --with-deps chromium
+          npm run browser
+      - uses: actions/upload-artifact@v7
+        with:
+          name: replay
+          path: dashboard/dist/replay/
+          if-no-files-found: error
+      - name: Require reviewed locks before release
+        run: git ls-files --error-unmatch uv.lock dashboard/package-lock.json

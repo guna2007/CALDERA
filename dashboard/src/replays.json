@@ -1,0 +1,788 @@
+[
+  {
+    "version": 1,
+    "scenario_id": "pool",
+    "run_id": "5f422900ac2d4467a77ce6cb32064898",
+    "mode": "simulated",
+    "events": [
+      {
+        "offset_ms": 0,
+        "label": "orders \u00b7 Connection pool exhausted SQLSTATE 53300"
+      },
+      {
+        "offset_ms": 1000,
+        "label": "orders \u00b7 Pool utilization 100% for 15s"
+      },
+      {
+        "offset_ms": 1062,
+        "label": "Investigation completed"
+      }
+    ],
+    "incident": {
+      "id": "62a3a224e35843c4925b503030fa0d4b",
+      "severity": "critical",
+      "services": [
+        "orders"
+      ],
+      "created_at": "2026-12-28T04:45:23.485290+00:00",
+      "status": "completed",
+      "revision": 1,
+      "result": {
+        "incident_id": "62a3a224e35843c4925b503030fa0d4b",
+        "revision": 1,
+        "outcome": "diagnosed",
+        "root_cause": "orders: connection pool exhaustion",
+        "evidence_score": 100,
+        "evidence_ids": [
+          "b9fa80bf455f4211b49d0e37b5bf6078",
+          "b8c906f73c7742b89aabdd5dc7487b7a"
+        ],
+        "contradictions": [],
+        "affected_services": [
+          "orders"
+        ],
+        "suspect_commit": null,
+        "alternatives": [],
+        "verification_steps": [
+          "Compare active connections with the pool limit and inspect waiting queries.",
+          "Review the first failing trace and compare service health with its baseline."
+        ],
+        "runbook_ids": [
+          "rb-pool",
+          "rb-disk",
+          "rb-memory"
+        ],
+        "model_route": "simulated-small",
+        "cache_status": "miss",
+        "latency_ms": 62,
+        "token_usage": null,
+        "estimated_cost": null,
+        "clusters": [
+          {
+            "service": "orders",
+            "template": "Connection pool exhausted SQLSTATE 53300",
+            "count": 1,
+            "first": "2026-12-28T04:45:15.413039+00:00",
+            "last": "2026-12-28T04:45:15.413039+00:00",
+            "example_ids": [
+              "b9fa80bf455f4211b49d0e37b5bf6078"
+            ]
+          },
+          {
+            "service": "orders",
+            "template": "Pool utilization 100% for <var>",
+            "count": 1,
+            "first": "2026-12-28T04:45:16.413039+00:00",
+            "last": "2026-12-28T04:45:16.413039+00:00",
+            "example_ids": [
+              "b8c906f73c7742b89aabdd5dc7487b7a"
+            ]
+          }
+        ],
+        "passages": [
+          {
+            "id": "rb-pool",
+            "text": "Connection pool exhausted or pool utilization 100%. Compare checked-out sessions with pool size. Check for long transactions and connection leaks before resizing."
+          },
+          {
+            "id": "rb-disk",
+            "text": "No space left on device or disk utilization 100%. Confirm filesystem capacity, inode count and volume growth."
+          },
+          {
+            "id": "rb-memory",
+            "text": "Out of memory or OOM kills increased. Compare resident memory with limits and check for evictions at the first failure."
+          }
+        ],
+        "breakdown": {
+          "direct": 40,
+          "corroboration": 25,
+          "ordering": 20,
+          "origin": 15
+        },
+        "evidence": [
+          {
+            "id": "b9fa80bf455f4211b49d0e37b5bf6078",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:15.413039+00:00",
+            "message": "Connection pool exhausted SQLSTATE 53300",
+            "tool": "fetch_related_logs"
+          },
+          {
+            "id": "b8c906f73c7742b89aabdd5dc7487b7a",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:16.413039+00:00",
+            "message": "Pool utilization 100% for 15s",
+            "tool": "check_service_health"
+          }
+        ],
+        "limitations": [
+          "Templates and BM25 only. Semantic models unavailable."
+        ],
+        "simulated": true,
+        "prior_incident_id": null
+      },
+      "history": []
+    }
+  },
+  {
+    "version": 1,
+    "scenario_id": "cascade",
+    "run_id": "4495c4129d9e4505a2d3ad5a1965dfe2",
+    "mode": "simulated",
+    "events": [
+      {
+        "offset_ms": 0,
+        "label": "auth \u00b7 Connection pool exhausted SQLSTATE 53300"
+      },
+      {
+        "offset_ms": 1000,
+        "label": "auth \u00b7 Pool utilization 100% for 15s"
+      },
+      {
+        "offset_ms": 2000,
+        "label": "orders \u00b7 Timeout waiting for auth"
+      },
+      {
+        "offset_ms": 3000,
+        "label": "payments \u00b7 Timeout waiting for auth"
+      },
+      {
+        "offset_ms": 3000,
+        "label": "Investigation completed"
+      }
+    ],
+    "incident": {
+      "id": "98c091fbcd884eceb187cb334f278297",
+      "severity": "critical",
+      "services": [
+        "auth",
+        "orders",
+        "payments"
+      ],
+      "created_at": "2026-12-28T04:45:23.492000+00:00",
+      "status": "completed",
+      "revision": 1,
+      "result": {
+        "incident_id": "98c091fbcd884eceb187cb334f278297",
+        "revision": 1,
+        "outcome": "diagnosed",
+        "root_cause": "auth: connection pool exhaustion",
+        "evidence_score": 100,
+        "evidence_ids": [
+          "ff02695b55f74ff498ef99b4e6dc0af3",
+          "3da5f4de7d9a4dfdba00e28f40509db4",
+          "e3ea4949f9284b8e893d19d8677ec546",
+          "e91c41731acb4f47be949d7650c3c66a"
+        ],
+        "contradictions": [],
+        "affected_services": [
+          "auth",
+          "orders",
+          "payments"
+        ],
+        "suspect_commit": null,
+        "alternatives": [],
+        "verification_steps": [
+          "Compare active connections with the pool limit and inspect waiting queries.",
+          "Review the first failing trace and compare service health with its baseline."
+        ],
+        "runbook_ids": [
+          "rb-pool",
+          "rb-disk",
+          "rb-memory"
+        ],
+        "model_route": "simulated-strong",
+        "cache_status": "bypass",
+        "latency_ms": 0,
+        "token_usage": null,
+        "estimated_cost": null,
+        "clusters": [
+          {
+            "service": "auth",
+            "template": "Connection pool exhausted SQLSTATE 53300",
+            "count": 1,
+            "first": "2026-12-28T04:45:15.489992+00:00",
+            "last": "2026-12-28T04:45:15.489992+00:00",
+            "example_ids": [
+              "ff02695b55f74ff498ef99b4e6dc0af3"
+            ]
+          },
+          {
+            "service": "auth",
+            "template": "Pool utilization 100% for <var>",
+            "count": 1,
+            "first": "2026-12-28T04:45:16.489992+00:00",
+            "last": "2026-12-28T04:45:16.489992+00:00",
+            "example_ids": [
+              "3da5f4de7d9a4dfdba00e28f40509db4"
+            ]
+          },
+          {
+            "service": "orders",
+            "template": "Timeout waiting for auth",
+            "count": 1,
+            "first": "2026-12-28T04:45:17.489992+00:00",
+            "last": "2026-12-28T04:45:17.489992+00:00",
+            "example_ids": [
+              "e3ea4949f9284b8e893d19d8677ec546"
+            ]
+          },
+          {
+            "service": "payments",
+            "template": "Timeout waiting for auth",
+            "count": 1,
+            "first": "2026-12-28T04:45:18.489992+00:00",
+            "last": "2026-12-28T04:45:18.489992+00:00",
+            "example_ids": [
+              "e91c41731acb4f47be949d7650c3c66a"
+            ]
+          }
+        ],
+        "passages": [
+          {
+            "id": "rb-pool",
+            "text": "Connection pool exhausted or pool utilization 100%. Compare checked-out sessions with pool size. Check for long transactions and connection leaks before resizing."
+          },
+          {
+            "id": "rb-disk",
+            "text": "No space left on device or disk utilization 100%. Confirm filesystem capacity, inode count and volume growth."
+          },
+          {
+            "id": "rb-memory",
+            "text": "Out of memory or OOM kills increased. Compare resident memory with limits and check for evictions at the first failure."
+          }
+        ],
+        "breakdown": {
+          "direct": 40,
+          "corroboration": 25,
+          "ordering": 20,
+          "origin": 15
+        },
+        "evidence": [
+          {
+            "id": "ff02695b55f74ff498ef99b4e6dc0af3",
+            "service": "auth",
+            "occurred_at": "2026-12-28T04:45:15.489992+00:00",
+            "message": "Connection pool exhausted SQLSTATE 53300",
+            "tool": "fetch_related_logs"
+          },
+          {
+            "id": "3da5f4de7d9a4dfdba00e28f40509db4",
+            "service": "auth",
+            "occurred_at": "2026-12-28T04:45:16.489992+00:00",
+            "message": "Pool utilization 100% for 15s",
+            "tool": "check_service_health"
+          },
+          {
+            "id": "e3ea4949f9284b8e893d19d8677ec546",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:17.489992+00:00",
+            "message": "Timeout waiting for auth",
+            "tool": "query_trace_dependencies"
+          },
+          {
+            "id": "e91c41731acb4f47be949d7650c3c66a",
+            "service": "payments",
+            "occurred_at": "2026-12-28T04:45:18.489992+00:00",
+            "message": "Timeout waiting for auth",
+            "tool": "query_trace_dependencies"
+          }
+        ],
+        "limitations": [
+          "Templates and BM25 only. Semantic models unavailable."
+        ],
+        "simulated": true,
+        "prior_incident_id": null
+      },
+      "history": []
+    }
+  },
+  {
+    "version": 1,
+    "scenario_id": "deploy",
+    "run_id": "5c06b04a163841bba083005989e723f4",
+    "mode": "simulated",
+    "events": [
+      {
+        "offset_ms": 0,
+        "label": "orders \u00b7 Commit a0471bf changes customer schema"
+      },
+      {
+        "offset_ms": 1000,
+        "label": "orders \u00b7 Incompatible schema on checkout"
+      },
+      {
+        "offset_ms": 2000,
+        "label": "orders \u00b7 Error rate rose after rollout"
+      },
+      {
+        "offset_ms": 2000,
+        "label": "Investigation completed"
+      }
+    ],
+    "incident": {
+      "id": "56d5b89deb344aa59460b1eb89a47ce1",
+      "severity": "critical",
+      "services": [
+        "orders"
+      ],
+      "created_at": "2026-12-28T04:45:23.497040+00:00",
+      "status": "completed",
+      "revision": 1,
+      "result": {
+        "incident_id": "56d5b89deb344aa59460b1eb89a47ce1",
+        "revision": 1,
+        "outcome": "diagnosed",
+        "root_cause": "orders: deployment regression",
+        "evidence_score": 100,
+        "evidence_ids": [
+          "822a2420d63d433d96a3f583936691cb",
+          "f344f8f7fc324f76b46e4bba5f8a9699",
+          "001745e4152f44da9a7fbf77d71ba068"
+        ],
+        "contradictions": [],
+        "affected_services": [
+          "orders"
+        ],
+        "suspect_commit": "a0471bf",
+        "alternatives": [],
+        "verification_steps": [
+          "Compare failing traces across release cohorts and inspect the migration diff.",
+          "Review the first failing trace and compare service health with its baseline."
+        ],
+        "runbook_ids": [
+          "rb-deploy",
+          "rb-disk"
+        ],
+        "model_route": "simulated-small",
+        "cache_status": "miss",
+        "latency_ms": 0,
+        "token_usage": null,
+        "estimated_cost": null,
+        "clusters": [
+          {
+            "service": "orders",
+            "template": "Commit a0471bf changes customer schema",
+            "count": 1,
+            "first": "2026-12-28T04:45:15.495425+00:00",
+            "last": "2026-12-28T04:45:15.495425+00:00",
+            "example_ids": [
+              "001745e4152f44da9a7fbf77d71ba068"
+            ]
+          },
+          {
+            "service": "orders",
+            "template": "Incompatible schema on checkout",
+            "count": 1,
+            "first": "2026-12-28T04:45:16.495425+00:00",
+            "last": "2026-12-28T04:45:16.495425+00:00",
+            "example_ids": [
+              "822a2420d63d433d96a3f583936691cb"
+            ]
+          },
+          {
+            "service": "orders",
+            "template": "Error rate rose after rollout",
+            "count": 1,
+            "first": "2026-12-28T04:45:17.495425+00:00",
+            "last": "2026-12-28T04:45:17.495425+00:00",
+            "example_ids": [
+              "f344f8f7fc324f76b46e4bba5f8a9699"
+            ]
+          }
+        ],
+        "passages": [
+          {
+            "id": "rb-deploy",
+            "text": "Incompatible schema after rollout. Compare affected versions and review migration order alongside the error rate."
+          },
+          {
+            "id": "rb-disk",
+            "text": "No space left on device or disk utilization 100%. Confirm filesystem capacity, inode count and volume growth."
+          }
+        ],
+        "breakdown": {
+          "direct": 40,
+          "corroboration": 25,
+          "ordering": 20,
+          "origin": 15
+        },
+        "evidence": [
+          {
+            "id": "001745e4152f44da9a7fbf77d71ba068",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:15.495425+00:00",
+            "message": "Commit a0471bf changes customer schema",
+            "tool": "fetch_recent_git_commits"
+          },
+          {
+            "id": "822a2420d63d433d96a3f583936691cb",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:16.495425+00:00",
+            "message": "Incompatible schema on checkout",
+            "tool": "fetch_related_logs"
+          },
+          {
+            "id": "f344f8f7fc324f76b46e4bba5f8a9699",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:17.495425+00:00",
+            "message": "Error rate rose after rollout",
+            "tool": "check_service_health"
+          }
+        ],
+        "limitations": [
+          "Templates and BM25 only. Semantic models unavailable."
+        ],
+        "simulated": true,
+        "prior_incident_id": null
+      },
+      "history": []
+    }
+  },
+  {
+    "version": 1,
+    "scenario_id": "ambiguous",
+    "run_id": "6cdd52c039c54f04aff05eda211ded5c",
+    "mode": "simulated",
+    "events": [
+      {
+        "offset_ms": 0,
+        "label": "orders \u00b7 Intermittent HTTP 503"
+      },
+      {
+        "offset_ms": 1000,
+        "label": "orders \u00b7 Intermittent HTTP 503"
+      },
+      {
+        "offset_ms": 1000,
+        "label": "Investigation completed"
+      }
+    ],
+    "incident": {
+      "id": "e63a630d7f9a467dbfe7aaea73f963a7",
+      "severity": "critical",
+      "services": [
+        "orders"
+      ],
+      "created_at": "2026-12-28T04:45:23.501193+00:00",
+      "status": "completed",
+      "revision": 1,
+      "result": {
+        "incident_id": "e63a630d7f9a467dbfe7aaea73f963a7",
+        "revision": 1,
+        "outcome": "inconclusive",
+        "root_cause": null,
+        "evidence_score": 0,
+        "evidence_ids": [],
+        "contradictions": [],
+        "affected_services": [
+          "orders"
+        ],
+        "suspect_commit": null,
+        "alternatives": [],
+        "verification_steps": [
+          "Collect independent metrics and deployment times before assigning cause.",
+          "Review the first failing trace and compare service health with its baseline."
+        ],
+        "runbook_ids": [],
+        "model_route": "simulated-strong",
+        "cache_status": "bypass",
+        "latency_ms": 0,
+        "token_usage": null,
+        "estimated_cost": null,
+        "clusters": [
+          {
+            "service": "orders",
+            "template": "Intermittent HTTP 503",
+            "count": 2,
+            "first": "2026-12-28T04:45:15.500115+00:00",
+            "last": "2026-12-28T04:45:16.500115+00:00",
+            "example_ids": [
+              "791325a6741a45499e3c83be70d8c979",
+              "a0e52e093b944613b24afced91e292a5"
+            ]
+          }
+        ],
+        "passages": [],
+        "breakdown": {
+          "direct": 0,
+          "corroboration": 0,
+          "ordering": 0,
+          "origin": 0
+        },
+        "evidence": [
+          {
+            "id": "791325a6741a45499e3c83be70d8c979",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:15.500115+00:00",
+            "message": "Intermittent HTTP 503",
+            "tool": "fetch_related_logs"
+          }
+        ],
+        "limitations": [
+          "Templates and BM25 only. Semantic models unavailable.",
+          "Inconclusive - Needs Human Investigation",
+          "No supported direct fault signal.",
+          "Independent telemetry is missing."
+        ],
+        "simulated": true,
+        "prior_incident_id": null
+      },
+      "history": []
+    }
+  },
+  {
+    "version": 1,
+    "scenario_id": "cache",
+    "run_id": "6ac6a00a7ace4514a65f5e96320270a0",
+    "mode": "simulated",
+    "events": [
+      {
+        "offset_ms": 0,
+        "label": "orders \u00b7 Connection pool exhausted SQLSTATE 53300"
+      },
+      {
+        "offset_ms": 1000,
+        "label": "orders \u00b7 Pool utilization 100% for 15s"
+      },
+      {
+        "offset_ms": 1000,
+        "label": "Investigation completed"
+      }
+    ],
+    "incident": {
+      "id": "9419c6f92c2b4748af10d0d7f3b7a611",
+      "severity": "critical",
+      "services": [
+        "orders"
+      ],
+      "created_at": "2026-12-28T04:45:23.505108+00:00",
+      "status": "completed",
+      "revision": 1,
+      "result": {
+        "incident_id": "9419c6f92c2b4748af10d0d7f3b7a611",
+        "revision": 1,
+        "outcome": "diagnosed",
+        "root_cause": "orders: connection pool exhaustion",
+        "evidence_score": 100,
+        "evidence_ids": [
+          "8aab48f778cc4457b48b200fcfc3abf3",
+          "1d0d7b7ba30a421aaddfc1843507b299"
+        ],
+        "contradictions": [],
+        "affected_services": [
+          "orders"
+        ],
+        "suspect_commit": null,
+        "alternatives": [],
+        "verification_steps": [
+          "Compare active connections with the pool limit and inspect waiting queries.",
+          "Review the first failing trace and compare service health with its baseline."
+        ],
+        "runbook_ids": [
+          "rb-pool",
+          "kb-1-0",
+          "rb-disk"
+        ],
+        "model_route": "verified-reuse",
+        "cache_status": "hit",
+        "latency_ms": 0,
+        "token_usage": null,
+        "estimated_cost": null,
+        "clusters": [
+          {
+            "service": "orders",
+            "template": "Connection pool exhausted SQLSTATE 53300",
+            "count": 1,
+            "first": "2026-12-28T04:45:15.504111+00:00",
+            "last": "2026-12-28T04:45:15.504111+00:00",
+            "example_ids": [
+              "8aab48f778cc4457b48b200fcfc3abf3"
+            ]
+          },
+          {
+            "service": "orders",
+            "template": "Pool utilization 100% for <var>",
+            "count": 1,
+            "first": "2026-12-28T04:45:16.504111+00:00",
+            "last": "2026-12-28T04:45:16.504111+00:00",
+            "example_ids": [
+              "1d0d7b7ba30a421aaddfc1843507b299"
+            ]
+          }
+        ],
+        "passages": [
+          {
+            "id": "rb-pool",
+            "text": "Connection pool exhausted or pool utilization 100%. Compare checked-out sessions with pool size. Check for long transactions and connection leaks before resizing."
+          },
+          {
+            "id": "kb-1-0",
+            "text": "orders: connection pool exhaustion. Resolution: Confirmed pool utilization and released idle sessions."
+          },
+          {
+            "id": "rb-disk",
+            "text": "No space left on device or disk utilization 100%. Confirm filesystem capacity, inode count and volume growth."
+          }
+        ],
+        "breakdown": {
+          "direct": 40,
+          "corroboration": 25,
+          "ordering": 20,
+          "origin": 15
+        },
+        "evidence": [
+          {
+            "id": "8aab48f778cc4457b48b200fcfc3abf3",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:15.504111+00:00",
+            "message": "Connection pool exhausted SQLSTATE 53300",
+            "tool": "fetch_related_logs"
+          },
+          {
+            "id": "1d0d7b7ba30a421aaddfc1843507b299",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:16.504111+00:00",
+            "message": "Pool utilization 100% for 15s",
+            "tool": "check_service_health"
+          }
+        ],
+        "limitations": [
+          "Templates and BM25 only. Semantic models unavailable.",
+          "Exact verified signature reuse only."
+        ],
+        "simulated": true,
+        "prior_incident_id": "e54b8385416e4923af9957acaa98e461"
+      },
+      "history": []
+    }
+  },
+  {
+    "version": 1,
+    "scenario_id": "outage",
+    "run_id": "addc6846c00440f8a066f3f312d85ec2",
+    "mode": "simulated",
+    "events": [
+      {
+        "offset_ms": 0,
+        "label": "orders \u00b7 Connection pool exhausted SQLSTATE 53300"
+      },
+      {
+        "offset_ms": 1000,
+        "label": "orders \u00b7 Pool utilization 100% for 15s"
+      },
+      {
+        "offset_ms": 1000,
+        "label": "Investigation completed"
+      }
+    ],
+    "incident": {
+      "id": "14a6818a6b034dcfab5342bc7d358e60",
+      "severity": "critical",
+      "services": [
+        "orders"
+      ],
+      "created_at": "2026-12-28T04:45:23.507711+00:00",
+      "status": "completed",
+      "revision": 1,
+      "result": {
+        "incident_id": "14a6818a6b034dcfab5342bc7d358e60",
+        "revision": 1,
+        "outcome": "degraded",
+        "root_cause": null,
+        "evidence_score": 100,
+        "evidence_ids": [
+          "b5843fd874cc4b1fb5e907d594b60bad",
+          "41955c7d5b5448c491dab30b1f6edc54"
+        ],
+        "contradictions": [],
+        "affected_services": [
+          "orders"
+        ],
+        "suspect_commit": null,
+        "alternatives": [
+          "orders: connection pool exhaustion"
+        ],
+        "verification_steps": [
+          "Compare active connections with the pool limit and inspect waiting queries.",
+          "Review the first failing trace and compare service health with its baseline."
+        ],
+        "runbook_ids": [
+          "rb-pool",
+          "rb-disk",
+          "rb-memory"
+        ],
+        "model_route": "simulated-outage",
+        "cache_status": "bypass",
+        "latency_ms": 0,
+        "token_usage": null,
+        "estimated_cost": null,
+        "clusters": [
+          {
+            "service": "orders",
+            "template": "Connection pool exhausted SQLSTATE 53300",
+            "count": 1,
+            "first": "2026-12-28T04:45:15.506785+00:00",
+            "last": "2026-12-28T04:45:15.506785+00:00",
+            "example_ids": [
+              "b5843fd874cc4b1fb5e907d594b60bad"
+            ]
+          },
+          {
+            "service": "orders",
+            "template": "Pool utilization 100% for <var>",
+            "count": 1,
+            "first": "2026-12-28T04:45:16.506785+00:00",
+            "last": "2026-12-28T04:45:16.506785+00:00",
+            "example_ids": [
+              "41955c7d5b5448c491dab30b1f6edc54"
+            ]
+          }
+        ],
+        "passages": [
+          {
+            "id": "rb-pool",
+            "text": "Connection pool exhausted or pool utilization 100%. Compare checked-out sessions with pool size. Check for long transactions and connection leaks before resizing."
+          },
+          {
+            "id": "rb-disk",
+            "text": "No space left on device or disk utilization 100%. Confirm filesystem capacity, inode count and volume growth."
+          },
+          {
+            "id": "rb-memory",
+            "text": "Out of memory or OOM kills increased. Compare resident memory with limits and check for evictions at the first failure."
+          }
+        ],
+        "breakdown": {
+          "direct": 40,
+          "corroboration": 25,
+          "ordering": 20,
+          "origin": 15
+        },
+        "evidence": [
+          {
+            "id": "b5843fd874cc4b1fb5e907d594b60bad",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:15.506785+00:00",
+            "message": "Connection pool exhausted SQLSTATE 53300",
+            "tool": "fetch_related_logs"
+          },
+          {
+            "id": "41955c7d5b5448c491dab30b1f6edc54",
+            "service": "orders",
+            "occurred_at": "2026-12-28T04:45:16.506785+00:00",
+            "message": "Pool utilization 100% for 15s",
+            "tool": "check_service_health"
+          }
+        ],
+        "limitations": [
+          "Templates and BM25 only. Semantic models unavailable.",
+          "Provider unavailable or returned invalid evidence."
+        ],
+        "simulated": true,
+        "prior_incident_id": null
+      },
+      "history": []
+    }
+  }
+]

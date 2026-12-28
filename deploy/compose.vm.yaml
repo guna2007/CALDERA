@@ -1,0 +1,40 @@
+x-runtime: &runtime
+  image: ${BACKEND_IMAGE:?provide a verified release}
+  pull_policy: missing
+  environment:
+    CALDERA_MODE: offline
+
+services:
+  migrate:
+    <<: *runtime
+    volumes: !reset []
+    build: !reset null
+  worker:
+    <<: *runtime
+    volumes: !reset []
+  gateway:
+    <<: *runtime
+    volumes: !reset []
+    ports: !reset []
+  feedback:
+    <<: *runtime
+    volumes: !reset []
+    ports: !reset []
+  proxy:
+    image: ${PROXY_IMAGE:?provide a verified release}
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [default, edge]
+    restart: on-failure:5
+    depends_on:
+      gateway: {condition: service_healthy}
+      feedback: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8080/]
+      timeout: 5s
+      interval: 10s
+      retries: 8
+
+networks:
+  default:
+    internal: true
+  edge:

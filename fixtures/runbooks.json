@@ -1,0 +1,8 @@
+[
+  {"id":"rb-pool","service":"*","environment":"*","active":true,"text":"Connection pool exhausted or pool utilization 100%. Compare checked-out sessions with pool size. Check for long transactions and connection leaks before resizing."},
+  {"id":"rb-memory","service":"*","environment":"*","active":true,"text":"Out of memory or OOM kills increased. Compare resident memory with limits and check for evictions at the first failure."},
+  {"id":"rb-timeout","service":"*","environment":"*","active":true,"text":"Upstream deadline exceeded or upstream latency over budget. Inspect the earliest trace span and retry amplification."},
+  {"id":"rb-deploy","service":"*","environment":"*","active":true,"text":"Incompatible schema after rollout. Compare affected versions and review migration order alongside the error rate."},
+  {"id":"rb-disk","service":"*","environment":"*","active":true,"text":"No space left on device or disk utilization 100%. Confirm filesystem capacity, inode count and volume growth."},
+  {"id":"rb-stale","service":"orders","environment":"*","active":false,"text":"Connection pool exhausted. Old guidance superseded."}
+]

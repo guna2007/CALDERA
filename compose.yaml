@@ -1,0 +1,104 @@
+x-health: &health
+  interval: 5s
+  retries: 20
+  timeout: 4s
+  start_period: 10s
+
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME}-backend:dev
+  pull_policy: never
+  restart: on-failure:5
+  init: true
+  security_opt: [no-new-privileges:true]
+  environment: &env
+    CALDERA_CONTAINER: "1"
+    CALDERA_MODE: ${CALDERA_MODE:-offline}
+    CALDERA_MODELS: /models
+    OLLAMA_URL: http://ollama:11434
+    OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+    OLLAMA_STRONG_MODEL: ${OLLAMA_STRONG_MODEL:-}
+    DATABASE_URL: postgresql+asyncpg://caldera:${POSTGRES_PASSWORD:?run caldera setup}@db:5432/caldera
+    AMQP_URL: amqp://caldera:${RABBITMQ_PASSWORD:?run caldera setup}@rabbitmq:5672/
+    REDIS_URL: redis://redis:6379/0
+    INGEST_TOKEN: ${INGEST_TOKEN:?run caldera setup}
+    READ_TOKEN: ${READ_TOKEN:?run caldera setup}
+    REVIEW_TOKEN: ${REVIEW_TOKEN:?run caldera setup}
+  volumes: ["./.models:/models:ro"]
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+    rabbitmq: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.2-pg16
+    environment:
+      POSTGRES_USER: caldera
+      POSTGRES_DB: caldera
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run caldera setup}
+    restart: on-failure:5
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      <<: *health
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, caldera, -d, caldera]
+  rabbitmq:
+    image: rabbitmq:4.2.3-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: caldera
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?run caldera setup}
+    restart: on-failure:5
+    volumes: [broker:/var/lib/rabbitmq]
+    healthcheck:
+      <<: *health
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      timeout: 10s
+      interval: 10s
+  redis:
+    image: redis:7.4.7-alpine
+    restart: on-failure:5
+    volumes: [cache:/data]
+    healthcheck:
+      <<: *health
+      test: [CMD, redis-cli, ping]
+  migrate:
+    <<: *app
+    build:
+      context: .
+      args:
+        SEMANTIC: ${SEMANTIC:-0}
+    restart: "no"
+    command: [alembic, upgrade, head]
+    depends_on:
+      db: {condition: service_healthy}
+  gateway:
+    <<: *app
+    command: [uvicorn, caldera.gateway.main:app, --host, 0.0.0.0, --port, "8000", --no-access-log]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+  feedback:
+    <<: *app
+    command: [uvicorn, caldera.feedback.main:app, --host, 0.0.0.0, --port, "8001", --no-access-log]
+    ports: ["127.0.0.1:8001:8001"]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:8001/health/ready', timeout=3)"]
+  worker:
+    <<: *app
+    command: [python, -m, caldera.worker.main]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -m, caldera.worker.main, --health]
+  ollama:
+    profiles: [models]
+    image: ollama/ollama:0.40.26
+    volumes: [weights:/root/.ollama]
+    restart: on-failure:5
+
+volumes:
+  pgdata:
+  broker:
+  cache:
+  weights:
