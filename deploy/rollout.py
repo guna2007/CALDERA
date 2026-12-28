@@ -66,7 +66,24 @@ def smoke(root, project):
             timeout=180)
 
 
+def selected(home, name):
+    link = home / name
+    if os.name == "nt" and link.is_file():
+        return (home / "releases" / link.read_text(encoding="ascii")).resolve(strict=True)
+    return link.resolve(strict=True) if link.is_symlink() else None
+
+
 def point_to(home, target):
+    # Local Windows rehearsals cannot assume Developer Mode symlink privileges.
+    # The Linux VM always uses directory symlinks.
+    if os.name == "nt":
+        current = selected(home, "current")
+        for name, release_dir in (("previous", current), ("current", target)):
+            if release_dir:
+                tmp = home / ("next-" + name)
+                tmp.write_text(release_dir.name, encoding="ascii")
+                tmp.replace(home / name)
+        return
     if (home / "current").is_symlink():
         (home / "next-previous").symlink_to((home / "current").resolve(strict=True))
         (home / "next-previous").replace(home / "previous")
@@ -80,7 +97,7 @@ def launch(target, project):
 
 
 def apply(home, project, target, rollback=False, local=False):
-    current = (home / "current").resolve(strict=True) if (home / "current").is_symlink() else None
+    current = selected(home, "current")
     require((home / ".env").is_file(), "Missing host secrets")
     require(target.parent == home / "releases" and target != current, "Invalid release")
     if not local:
@@ -130,8 +147,8 @@ def rehearse():
                         subprocess.run(["docker", "tag", source, ref], check=True)
                         print(f"{name.upper()}_IMAGE={ref}", file=output)
                 apply(home, project, target, local=True)
-            apply(home, project, (home / "previous").resolve(strict=True), rollback=True, local=True)
-            require((home / "current").resolve().name == "earlier", "Rollback failed")
+            apply(home, project, selected(home, "previous"), rollback=True, local=True)
+            require(selected(home, "current").name == "earlier", "Rollback failed")
         finally:
             if (target / "images.env").is_file():
                 compose(target, project, "down")

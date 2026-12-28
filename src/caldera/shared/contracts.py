@@ -10,12 +10,14 @@ Key = Annotated[str, Field(pattern=r"^[\w.:-]{1,128}$")]
 Scenarios = Literal["pool", "cascade", "deploy", "ambiguous", "cache", "outage"]
 patterns = [
     r"(?i)\b(?:authorization|cookie|set-cookie)[\x22\x27]*\s*[:=][^\r\n]*",
-    r"(?i)\b(?:bearer\s+|(?:password|passwd|pwd|secret|token|api[_-]?key|access_token|email|user(?:name)?)['\x22]*\s*[:=]\s*)(?:\x22[^\x22]*\x22|'[^']*'|[^\s,;]+)",
+    r"(?i)\b(?:bearer\s+|(?:password|passwd|pwd|(?:client[_-]?)?secret|(?:refresh[_-]?|id[_-]?)?token|api[_-]?key|access_token|email|user(?:name)?)['\x22]*\s*[:=]\s*)(?:\x22[^\x22]*\x22|'[^']*'|[^\s,;]+)",
     r"(?i)\b(?:sk-|gh[pousr]_|AKIA)[\w-]{8,}",
     r"(?<![\w.+-])[\w.+-]+@[\w.-]+",
     r"\b(?:\d{1,3}\.){3}\d{1,3}\b",
     r"(?<!\w)\+?\d(?:[ ()-]?\d){9,15}(?!\w)",
     r"(?i)\b\w+://[^/\s]+@",
+    r"(?i)\beyJ[\w-]+\.[\w-]+\.[\w-]+",
+    r"(?is)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)",
 ]
 rules = list(map(re.compile, patterns))
 
@@ -34,6 +36,13 @@ def digest(data):
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def reject_nul(cls, value):
+        if isinstance(value, str) and "\x00" in value:
+            raise ValueError("NUL is unsupported by PostgreSQL")
+        return value
 
 
 class Alert(Strict):

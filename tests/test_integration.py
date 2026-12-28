@@ -73,5 +73,9 @@ def test_delivery():
             "evidence_ids": d["result"]["evidence_ids"],
             "resolve": True,
         }
-        assert review(verified).status_code == 200
+        assert review(verified | {"supersede": "no-such-document"}).status_code == 422
+        saved = review(verified)
+        assert saved.status_code == 200
+        assert review(verified).json() == saved.json()
+        assert review(verified | {"resolution": "Conflicting record"}).status_code == 409
         assert get("incidents/" + iid)["status"] == "resolved"

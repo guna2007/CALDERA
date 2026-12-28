@@ -1,5 +1,6 @@
 .agent/
 .agent-work/
+replay.tmp.json
 .venv*/
 .env
 .env.*

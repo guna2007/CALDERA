@@ -38,11 +38,32 @@ def eventually(check, seconds=100):
 
 
 def main():
+    project = os.getenv("COMPOSE_PROJECT_NAME", "")
+    ci = re.fullmatch(r"ci[0-9]+", project) and os.getenv("GITHUB_ACTIONS") == "true"
+    local = (
+        re.fullmatch(r"caldera-audit[0-9]+", project)
+        and os.getenv("CALDERA_DISPOSABLE_PROJECT") == project
+    )
+    if not (ci or local):
+        raise SystemExit("Requires an explicitly disposable isolated project")
+    for service in ("gateway", "worker"):
+        subprocess.run(
+            [
+                *COMPOSE,
+                "exec",
+                "-T",
+                service,
+                "python",
+                "-c",
+                "import os; assert os.environ['CALDERA_MODE'] == 'offline'",
+            ],
+            check=True,
+        )
     if (
-        not re.fullmatch(r"ci[0-9]+", os.getenv("COMPOSE_PROJECT_NAME", ""))
-        or os.getenv("GITHUB_ACTIONS") != "true"
+        subprocess.check_output([*COMPOSE, "port", "gateway", "8000"], text=True).strip()
+        != "127.0.0.1:8000"
     ):
-        raise SystemExit("This drill runs only in an isolated Actions project")
+        raise SystemExit("Unexpected gateway binding")
     env = config()
     client = httpx.Client(base_url="http://127.0.0.1:8000/v1/", trust_env=False)
 

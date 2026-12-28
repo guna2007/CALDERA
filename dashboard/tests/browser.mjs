@@ -39,7 +39,8 @@ try {
     page.setDefaultTimeout(6000);
     page.on("pageerror", (e) => problems.push(e.message));
     page.on("request", (req) => {
-      if (!req.url().startsWith(base + "replay/")) problems.push(req.url());
+      if (!req.url().startsWith(base + "replay/") || ["fetch", "xhr", "websocket"].includes(req.resourceType()))
+        problems.push(req.url());
     });
     const check = async (name) => {
       assert(

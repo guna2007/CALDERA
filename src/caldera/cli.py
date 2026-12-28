@@ -24,14 +24,24 @@ def setup():
 
 
 async def replay(job_id, actor):
+    from caldera.shared.contracts import scrub
     from caldera.shared.db import enqueue, factory, one, run
 
+    if not actor.strip() or len(actor) > 128 or scrub(actor) != actor or "\x00" in actor:
+        raise ValueError("Supply a non-sensitive operator identifier")
     async with factory().begin() as s:
         job = await one(s, "SELECT * FROM jobs WHERE id=:j FOR UPDATE", j=job_id)
         if not job or job.status != "failed":
             return {"replayed": False}
         await run(s, "INSERT INTO audit(job_id,actor) VALUES(:j,:a)", j=job_id, a=actor)
         await run(s, "UPDATE jobs SET status='queued',attempts=0,due=now() WHERE id=:j", j=job_id)
+        await run(
+            s,
+            """UPDATE incidents SET status='queued' WHERE id=:iid
+                        AND revision=:rev AND status='failed'""",
+            iid=job.incident_id,
+            rev=job.revision,
+        )
         await enqueue(s, "job", job_id)
         return {"replayed": True}
 
@@ -45,7 +55,7 @@ def config():
     return env
 
 
-async def demo(name):
+async def demo(name, *, include_run=False):
     import httpx
 
     env = config()
@@ -79,7 +89,7 @@ async def demo(name):
                     )
                     if name == "cascade" and d["result"]["outcome"] != "diagnosed":
                         raise SystemExit("Cascade not diagnosed")
-                    return d
+                    return (rid, d) if include_run else d
 
 
 def main():
@@ -99,6 +109,14 @@ def main():
     if args.cmd == "setup":
         return setup()
     if args.cmd == "export-replay":
+        if not os.getenv("CALDERA_CONTAINER"):
+            import subprocess
+
+            raise SystemExit(
+                subprocess.call(
+                    ["docker", "compose", "exec", "-T", "gateway", "caldera", "export-replay"]
+                )
+            )
         from caldera.feedback.export import export
 
         print(asyncio.run(export()))

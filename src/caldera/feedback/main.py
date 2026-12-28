@@ -37,6 +37,15 @@ async def submit(s, i, review, actor):
     if not set(review.evidence_ids) <= {e["id"] for e in job.result["evidence"]}:
         raise HTTPException(422, "Unknown evidence")
     if review.verified:
+        # The incident row serializes concurrent reviewers. A different verification
+        # must never look successful if the unique knowledge version already exists.
+        if await one(
+            s,
+            "SELECT 1 FROM knowledge WHERE incident_id=:i AND revision=:r",
+            i=i,
+            r=review.revision,
+        ):
+            raise HTTPException(409, "Revision already verified")
         try:
             await verify(
                 s, await snapshot(s, i, review.revision), job.result, dict(data, reviewer=actor)

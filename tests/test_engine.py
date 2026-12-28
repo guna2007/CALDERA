@@ -58,6 +58,8 @@ class Gate(unittest.TestCase):
                 self.assertTrue(c.enter())
                 c.finish(True)
             self.assertFalse(c.enter())
+            c.finish()
+            self.assertFalse(c.enter())
         with patch("time.monotonic", return_value=40):
             self.assertTrue(c.enter())
             self.assertFalse(c.enter())
@@ -70,6 +72,18 @@ class Investigations(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         providers.CIRCUITS.clear()
         self.store = MemoryStore()
+
+    async def test_unsupported_signal_or_mixed_deployments(self):
+        for pos, override in [
+            (0, {"message": "Connection pool exhaustedness"}),
+            (1, {"message": "Pool utilization 100%ish"}),
+            (1, {"deployment_id": "another-build"}),
+        ]:
+            rows = events()
+            rows[pos].update(override)
+            result = await investigate("mixed", 1, rows)
+            self.assertEqual(result["outcome"], "inconclusive")
+            self.assertIsNone(result["root_cause"])
 
     async def test_scenarios(self):
         for name, expected in [
@@ -164,6 +178,31 @@ class Investigations(unittest.IsolatedAsyncioTestCase):
             result = await investigate("test", 1, events())
             self.assertEqual(result["outcome"], "diagnosed")
             self.assertIn("Embedding failed.", result["limitations"])
+
+    @patch.dict(os.environ, CALDERA_MODE="ollama")
+    async def test_malformed_provider_counts_degrade(self):
+        with patch.object(providers, "remote", return_value=("{}", None, 1)):
+            result = await investigate("bad", 1, events())
+            self.assertEqual(result["outcome"], "degraded")
+
+    async def test_reject_invalid_envelopes(self):
+        from caldera.worker.main import handle
+
+        for kind, body in [("unknown", b"a" * 32), ("job", b"bad"), ("alert", b"\xff")]:
+            msg = AsyncMock(type=kind, body=body)
+            await handle(msg)
+            msg.reject.assert_awaited_once_with(requeue=False)
+
+    async def test_stale_version_during_redis_lookup(self):
+        await self.seed()
+        redis = AsyncMock()
+        redis.get.return_value = None
+        with patch.object(knowledge, "current", side_effect=[1, 2]):
+            match = await knowledge.fetch_previous_incidents(
+                self.store, redis, events(), None, self.store.rows[0]["cause"], "next", []
+            )
+        self.assertIsNone(match)
+        self.assertEqual(redis.set.await_args.kwargs["ex"], 3600)
 
     async def test_zero_budget(self):
         with patch.dict(

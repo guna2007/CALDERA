@@ -1,0 +1,518 @@
+{
+  "date": "2026-12-28",
+  "base": "7fe76ea33da6b4cc57c44aef9d150441f429a551",
+  "runtime": "Windows, Docker Desktop Linux engine 29.1.3, Compose 2.40.3, 16 logical CPUs, 11.54 GiB Docker memory",
+  "models": "Qwen 2.5 0.5B a8b0c5157701 via private Ollama on CPU, MiniLM revisions in warm",
+  "concurrent_baseline": {
+    "mode": "offline",
+    "python": "3.11.5",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "cores": 16,
+    "httpx": "0.29.0",
+    "seed": "sequential",
+    "warmup": {
+      "environment": "load-aa44f55bc02b4713829d6125abcf8b94",
+      "target_per_second": 20,
+      "duration_s": 60,
+      "elapsed_s": 59.96938919997774,
+      "responses": {
+        "202": 1200
+      },
+      "unique_accepted": 1200,
+      "accepted_per_min": 1200.6125285002356,
+      "p95_ms": 28.287680016364902,
+      "missing": 0,
+      "dlq": 0,
+      "unfinished": 0,
+      "completed": 1200,
+      "drain_s": 1.5160029998514801
+    },
+    "steady": {
+      "environment": "load-ed339a71586b45f49b20207e74385c70",
+      "target_per_second": 20,
+      "duration_s": 600,
+      "elapsed_s": 599.9672407000326,
+      "responses": {
+        "202": 12000
+      },
+      "unique_accepted": 12000,
+      "accepted_per_min": 1200.0655221773693,
+      "p95_ms": 34.79112496133894,
+      "missing": 0,
+      "dlq": 0,
+      "unfinished": 0,
+      "completed": 12000,
+      "drain_s": 1.8223073999397457
+    },
+    "burst": {
+      "environment": "load-175ef813a2da488eba92b6add03ecfaa",
+      "target_per_second": 100,
+      "duration_s": 60,
+      "elapsed_s": 99.35195919987746,
+      "responses": {
+        "202": 6000
+      },
+      "unique_accepted": 6000,
+      "accepted_per_min": 3623.481639408315,
+      "p95_ms": 2204.6225750469603,
+      "missing": 0,
+      "dlq": 0,
+      "unfinished": 0,
+      "completed": 6000,
+      "drain_s": 5.509611600078642
+    }
+  },
+  "stack": {
+    "raw": 10000,
+    "unique_templates": 5,
+    "clusters": 5,
+    "trace_groups": 5,
+    "persisted_incidents": 5,
+    "missed_pairs": 0,
+    "false_pairs": 0,
+    "elapsed_ms": 180.072,
+    "durable": 10000,
+    "assigned": 10000,
+    "incidents": 5,
+    "completed": 10000,
+    "failed": 0,
+    "seed": 842,
+    "python": "3.11.15",
+    "cores": 16,
+    "mode": "simulated",
+    "drained_seconds": 175.03576649800004
+  },
+  "warm": {
+    "storage": "PostgreSQL pgvector + Redis",
+    "generation": "simulated",
+    "revisions": {
+      "sentence-transformers/all-MiniLM-L6-v2": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "cross-encoder/ms-marco-MiniLM-L6-v2": "233902d25c440f23af6f7d6e94d2946bac0bee0a"
+    },
+    "python": "3.11.15",
+    "cpu": "",
+    "cores": 16,
+    "positive_requests": 1000,
+    "hits": 1000,
+    "controls": 100,
+    "false_hits": 0,
+    "embedding_p95_ms": 17.2117,
+    "warm_p95_ms": 6.5755
+  },
+  "deterministic": {
+    "seed": 842,
+    "platform": "Windows",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "cores": 16,
+    "python": "3.11.5",
+    "versions": {
+      "pydantic": "2.14.4",
+      "httpx": "0.29.0",
+      "sentence-transformers": null
+    },
+    "mode": "offline",
+    "model": "simulated-small",
+    "strong_model": "simulated-strong",
+    "semantic": false,
+    "rubric_sha256": "02cbf8300703abf0d18c76e21da52aead8b66d179e0372c061c3d3dd6458b2f8",
+    "development": {
+      "diagnosed": 7,
+      "inconclusive": 3
+    },
+    "interpretation": "Simulated logic checks only",
+    "held_out": {
+      "correct": 27,
+      "miss": 0,
+      "diagnosed": 27,
+      "abstained": 3,
+      "degraded": 0,
+      "correct_abstentions": 3,
+      "unsupported": 0,
+      "retrieved": 27,
+      "diagnosable": 27,
+      "ambiguous": 3,
+      "coverage": 0.9,
+      "abstention_precision": 1.0,
+      "abstention_recall": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0
+    },
+    "compression": {
+      "raw": 10000,
+      "unique_templates": 5,
+      "clusters": 5,
+      "trace_groups": 5,
+      "persisted_incidents": null,
+      "missed_pairs": 0,
+      "false_pairs": 0,
+      "elapsed_ms": 282.128
+    },
+    "warm": {
+      "storage": "isolated memory, exact signature",
+      "matching_requests": 1000,
+      "p95_ms": 0.1075,
+      "hits": 1000,
+      "mismatch_controls": 100,
+      "false_hits": 0,
+      "embedding_p95_ms": null,
+      "engine_p95_ms": 1.4358,
+      "alert_to_result_p95_ms": null
+    },
+    "token_trial": {
+      "status": "unrun",
+      "reason": "Requires explicit local Ollama trial"
+    },
+    "elapsed_seconds": 1.662,
+    "development_usage": {
+      "input": 0,
+      "output": 0,
+      "missing": 10
+    },
+    "held_out_usage": {
+      "input": 0,
+      "output": 0,
+      "missing": 30
+    }
+  },
+  "lexical": {
+    "seed": 842,
+    "platform": "Linux",
+    "cpu": "",
+    "cores": 16,
+    "python": "3.11.15",
+    "versions": {
+      "pydantic": "2.14.4",
+      "httpx": "0.29.0",
+      "sentence-transformers": null
+    },
+    "mode": "ollama",
+    "model": "qwen2.5:0.5b",
+    "strong_model": "qwen2.5:0.5b",
+    "semantic": false,
+    "rubric_sha256": "02cbf8300703abf0d18c76e21da52aead8b66d179e0372c061c3d3dd6458b2f8",
+    "development": {
+      "diagnosed": 3,
+      "degraded": 7
+    },
+    "interpretation": "Local inference on synthetic cases",
+    "held_out": {
+      "correct": 13,
+      "miss": 14,
+      "diagnosed": 13,
+      "abstained": 0,
+      "degraded": 17,
+      "correct_abstentions": 0,
+      "unsupported": 0,
+      "retrieved": 27,
+      "diagnosable": 27,
+      "ambiguous": 3,
+      "coverage": 0.43333333333333335,
+      "abstention_precision": null,
+      "abstention_recall": 0.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0
+    },
+    "compression": {
+      "raw": 10000,
+      "unique_templates": 5,
+      "clusters": 5,
+      "trace_groups": 5,
+      "persisted_incidents": null,
+      "missed_pairs": 0,
+      "false_pairs": 0,
+      "elapsed_ms": 135.639
+    },
+    "warm": {
+      "storage": "isolated memory, exact signature",
+      "matching_requests": 1000,
+      "p95_ms": 0.0667,
+      "hits": 1000,
+      "mismatch_controls": 100,
+      "false_hits": 0,
+      "embedding_p95_ms": null,
+      "engine_p95_ms": 0.9104,
+      "alert_to_result_p95_ms": null
+    },
+    "token_trial": {
+      "status": "unrun",
+      "reason": "Requires explicit local Ollama trial"
+    },
+    "elapsed_seconds": 79.866,
+    "development_usage": {
+      "input": 4894,
+      "output": 455,
+      "missing": 0
+    },
+    "held_out_usage": {
+      "input": 16675,
+      "output": 1473,
+      "missing": 0
+    }
+  },
+  "hybrid": {
+    "seed": 842,
+    "platform": "Linux",
+    "cpu": "",
+    "cores": 16,
+    "python": "3.11.15",
+    "versions": {
+      "pydantic": "2.14.4",
+      "httpx": "0.29.0",
+      "sentence-transformers": "5.7.0"
+    },
+    "mode": "ollama",
+    "model": "qwen2.5:0.5b",
+    "strong_model": "qwen2.5:0.5b",
+    "semantic": true,
+    "rubric_sha256": "02cbf8300703abf0d18c76e21da52aead8b66d179e0372c061c3d3dd6458b2f8",
+    "development": {
+      "diagnosed": 3,
+      "degraded": 7
+    },
+    "interpretation": "Local inference on synthetic cases",
+    "held_out": {
+      "correct": 18,
+      "miss": 9,
+      "diagnosed": 18,
+      "abstained": 0,
+      "degraded": 12,
+      "correct_abstentions": 0,
+      "unsupported": 0,
+      "retrieved": 27,
+      "diagnosable": 27,
+      "ambiguous": 3,
+      "coverage": 0.6,
+      "abstention_precision": null,
+      "abstention_recall": 0.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0
+    },
+    "compression": {
+      "raw": 10000,
+      "unique_templates": 5,
+      "clusters": 5,
+      "trace_groups": 5,
+      "persisted_incidents": null,
+      "missed_pairs": 0,
+      "false_pairs": 0,
+      "elapsed_ms": 154.014
+    },
+    "warm": {
+      "storage": "isolated memory, exact signature",
+      "matching_requests": 1000,
+      "p95_ms": 0.1359,
+      "hits": 1000,
+      "mismatch_controls": 100,
+      "false_hits": 0,
+      "embedding_p95_ms": 8.8736,
+      "engine_p95_ms": 93.0981,
+      "alert_to_result_p95_ms": null
+    },
+    "token_trial": {
+      "status": "unrun",
+      "reason": "Requires explicit local Ollama trial"
+    },
+    "elapsed_seconds": 149.267,
+    "development_usage": {
+      "input": 5707,
+      "output": 464,
+      "missing": 0
+    },
+    "held_out_usage": {
+      "input": 16530,
+      "output": 1406,
+      "missing": 0
+    }
+  },
+  "isolated_load": {
+    "mode": "offline",
+    "python": "3.11.5",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "cores": 16,
+    "httpx": "0.29.0",
+    "seed": "sequential",
+    "warmup": {
+      "environment": "load-5ba215e77e3a481eaca2839f3b1bd225",
+      "target_per_second": 20,
+      "duration_s": 60,
+      "elapsed_s": 59.98323650006205,
+      "responses": {
+        "202": 1200
+      },
+      "unique_accepted": 1200,
+      "accepted_per_min": 1200.3353636965808,
+      "p95_ms": 32.924719830043614,
+      "missing": 0,
+      "dlq": 0,
+      "unfinished": 0,
+      "unassigned": 0,
+      "duplicate_acceptances": 0,
+      "completed": 1200,
+      "drain_s": 1.3899527001194656
+    },
+    "steady": {
+      "environment": "load-cbe4cc3130cc4a349a144c9cfb2a1651",
+      "target_per_second": 20,
+      "duration_s": 600,
+      "elapsed_s": 599.9669474000111,
+      "responses": {
+        "202": 12000
+      },
+      "unique_accepted": 12000,
+      "accepted_per_min": 1200.0661088417596,
+      "p95_ms": 27.91713010519743,
+      "missing": 0,
+      "dlq": 0,
+      "unfinished": 0,
+      "unassigned": 0,
+      "duplicate_acceptances": 0,
+      "completed": 12000,
+      "drain_s": 1.3628205999266356
+    },
+    "burst": {
+      "environment": "load-c6a5a264f6714a48b561f36df9d11300",
+      "target_per_second": 100,
+      "duration_s": 60,
+      "elapsed_s": 59.98912599985488,
+      "responses": {
+        "202": 5968,
+        "429": 32
+      },
+      "unique_accepted": 5968,
+      "accepted_per_min": 5969.0817966053755,
+      "p95_ms": 35.57719507953152,
+      "missing": 0,
+      "dlq": 0,
+      "unfinished": 0,
+      "unassigned": 0,
+      "duplicate_acceptances": 0,
+      "completed": 5968,
+      "drain_s": 11.630193300079554
+    }
+  },
+  "interrupted_loads": [
+    {
+      "steady_durable": 12000,
+      "steady_assigned": 12000,
+      "burst_durable_at_check": 4662,
+      "burst_assigned_at_check": 4662,
+      "client_summary": null
+    },
+    {
+      "warmup": {
+        "environment": "load-6f274755ba004ff58328703f85af7e9e",
+        "target_per_second": 20,
+        "duration_s": 60,
+        "elapsed_s": 59.938677500002086,
+        "responses": {
+          "202": 1200
+        },
+        "unique_accepted": 1200,
+        "accepted_per_min": 1201.227704765383,
+        "p95_ms": 28.308249835390598,
+        "missing": 0,
+        "dlq": 0,
+        "unfinished": 0,
+        "unassigned": 0,
+        "duplicate_acceptances": 0,
+        "completed": 1200,
+        "drain_s": 1.4367500999942422
+      },
+      "later_client_summary": null
+    }
+  ],
+  "token_trial_attempts": [
+    {
+      "backend": "CPU",
+      "stopped_for": "runtime projected from observed per-call latency",
+      "result": {
+        "status": "incomplete",
+        "arm": "raw",
+        "completed": {},
+        "partial": {
+          "input": 34720,
+          "output": 5811,
+          "calls": 50,
+          "aggregation_calls": 0
+        },
+        "error": "RemoteProtocolError",
+        "workload": 10000,
+        "elapsed_s": 156.168
+      }
+    },
+    {
+      "backend": "RTX 3050 Laptop GPU",
+      "cold_start": true,
+      "result": {
+        "status": "incomplete",
+        "arm": "raw",
+        "completed": {},
+        "partial": {
+          "input": 0,
+          "output": 0,
+          "calls": 0,
+          "aggregation_calls": 0
+        },
+        "error": "ReadTimeout",
+        "workload": 10000,
+        "elapsed_s": 33.199
+      }
+    },
+    {
+      "backend": "RTX 3050 Laptop GPU",
+      "cold_start": false,
+      "version": "original aggregation prompt",
+      "result": {
+        "status": "incomplete",
+        "arm": "raw",
+        "completed": {},
+        "partial": {
+          "input": 111681,
+          "output": 19574,
+          "calls": 160,
+          "aggregation_calls": 2
+        },
+        "error": "ValidationError",
+        "workload": 10000,
+        "elapsed_s": 113.149
+      }
+    }
+  ],
+  "token_trial": {
+    "status": "measured local tokens",
+    "model": "qwen2.5:0.5b",
+    "arms": {
+      "raw": {
+        "input": 481099,
+        "output": 14075,
+        "calls": 687,
+        "aggregation_calls": 91,
+        "estimated_usd": 0.08060985
+      },
+      "basic_rag": {
+        "input": 503140,
+        "output": 12839,
+        "calls": 687,
+        "aggregation_calls": 91,
+        "estimated_usd": 0.0831744
+      },
+      "full": {
+        "input": 1519,
+        "output": 84,
+        "calls": 5,
+        "aggregation_calls": 0,
+        "estimated_usd": 0.00027825
+      }
+    },
+    "price_reference": "GPT-4o mini 2026-12-28, $0.15/$0.60 per million input/output",
+    "estimated_reduction": 0.9965481885898559,
+    "workload": 10000,
+    "elapsed_s": 318.508,
+    "runtime": "Ollama 0.40.26, Qwen 2.5 0.5B a8b0c5157701, RTX 3050 Laptop GPU, 6 GiB",
+    "max_input_tokens": 4096,
+    "max_output_tokens": 512,
+    "input_seed": 842,
+    "context_tokens": 4608,
+    "token_reduction": 0.9967627541025983
+  }
+}

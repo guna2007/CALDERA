@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
 const site = "https://guna2007.github.io/CALDERA/";
-const browser = await chromium.launch();
+const browser = await chromium.launch({channel: process.env.CALDERA_BROWSER || undefined});
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const unexpected = [];

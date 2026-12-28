@@ -30,7 +30,7 @@ function sample() {
         service: "db",
         occurred_at: timestamp,
         message: "timeout",
-        tool: "logs",
+        tool: "fetch_related_logs",
       },
     ],
     limitations: [],
@@ -63,6 +63,10 @@ test("accepts an ordered simulated recording", () =>
 test("rejects duplicate recordings", () =>
   assert(!recordings.safeParse([sample(), sample()]).success));
 for (const [label, change] of Object.entries({
+  "API key": (r) => (r.events[0].label = "api_key=canary"),
+  "local path": (r) => (r.events[0].label = "/var/lib/data"),
+  "unfinished": (r) => (r.incident.status = "investigating"),
+  "invalid score": (r) => (r.incident.result.evidence_score = 100),
   "unknown fields": (r) => (r.headers = {}),
   "unsafe payload": (r) => (r.events[0].label = "Bearer canary"),
   "false cache hit": (r) => (r.incident.result.cache_status = "hit"),

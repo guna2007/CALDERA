@@ -49,10 +49,15 @@ def template(message: str) -> str:
     return " ".join(VOLATILE.sub("<var>", message).split())
 
 
-def family(message):
-    return next(
-        (f for f, (signal, _, _) in FAMILIES.items() if message.casefold().startswith(signal)), None
+def matches(message, signal):
+    text = message.casefold()
+    return text.startswith(signal) and (
+        len(text) == len(signal) or text[len(signal)] in " \t\n,.:;(["
     )
+
+
+def family(message):
+    return next((f for f, (signal, _, _) in FAMILIES.items() if matches(message, signal)), None)
 
 
 def timestamp(a):
@@ -200,9 +205,7 @@ def assess(evidence):
     health = [e for e in evidence if e.service == svc and e.tool == "check_service_health"]
     if any(e.message.casefold().startswith("healthy") for e in health):
         contradictions.append("Service health conflicts with the reported fault.")
-    confirmation = next(
-        (e for e in health if e.message.casefold().startswith(FAMILIES[f][1])), None
-    )
+    confirmation = next((e for e in health if matches(e.message, FAMILIES[f][1])), None)
     others = [e for e in evidence if e.service != svc]
     paths = [
         e

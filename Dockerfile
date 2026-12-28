@@ -1,7 +1,7 @@
 FROM python:3.11.15-slim-bookworm
 COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
 WORKDIR /app
-ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_CONCURRENT_DOWNLOADS=3 UV_HTTP_TIMEOUT=120 UV_HTTP_RETRIES=5 PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 COPY pyproject.toml uv.lock ./
 ARG SEMANTIC=0
 RUN --mount=type=cache,target=/root/.cache/uv \

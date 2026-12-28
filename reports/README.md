@@ -1,5 +1,7 @@
 # Measurement record
 
+[Full engineering audit](audit.md) · [Three-arm token comparison](audit.md#three-arm-token-benchmark) · [Local benchmark data](audit.json) · [Architecture](../README.md#evidence-flow)
+
 All data are synthetic. Each link identifies a distinct measurement boundary. Hosted model billing was disabled.
 
 ## Gateway latency and durability
@@ -36,7 +38,7 @@ Qwen 2.5 0.5B ran on CPU with BM25 and no embedding assets. The first attempt de
 | Abstention precision / recall | Undefined / 0 | — |
 | Retrieval Recall@3 / MRR | 1.0 / 1.0 | — |
 
-Retrieval found the expected advice, but 14 diagnosable and all three ambiguous cases had no accepted model response. A degraded result earns no abstention credit. The aggregate report does not distinguish every invalid citation, rejected proposal and model transport error. The small model and narrow taxonomy limit generalization. No conclusion about larger models, production accuracy or elimination of hallucinations follows. Reproduce with the 0.5B settings in [the model guide](../docs/models.md) and `docker compose exec -T feedback caldera eval`. The long three-arm token trial remains unrun and the 87% cost target is unverified.
+Retrieval found the expected advice, but 14 diagnosable and all three ambiguous cases had no accepted model response. A degraded result earns no abstention credit. The aggregate report does not distinguish every invalid citation, rejected proposal and model transport error. The small model and narrow taxonomy limit generalization. No conclusion about larger models, production accuracy or elimination of hallucinations follows. Reproduce with the 0.5B settings in [the model guide](../docs/models.md) and `docker compose exec -T feedback caldera eval`. These historical runs predate the [completed local three-arm token trial](audit.md#three-arm-token-benchmark).
 
 ## Deterministic engine
 
@@ -75,13 +77,13 @@ docker compose down
 
 The client schedules 60 seconds at 20/s, 600 seconds at 20/s, then 60 seconds at 100/s. Each phase uses a separate synthetic environment and groups one hundred occurrences per service. The p95 includes the HTTP round trip for accepted requests only. The script polls the private database via Compose and reports missing IDs, unfinished work and failed jobs separately. Draining includes the reconciliation query. Retain stdout as JSON for comparison.
 
-See [model setup](../docs/models.md) for the pinned MiniLM assets and optional raw versus basic RAG versus full token experiment. Run `docker compose exec -T feedback python -m caldera.feedback.warm` in a fresh semantic-enabled offline stack to exercise real embeddings, pgvector and Redis. This writes one synthetic verified seed. The token experiment requires many local generations. No inference cost reduction has been established.
+See [model setup](../docs/models.md) for the pinned MiniLM assets and optional raw versus basic RAG versus full token experiment. Run `docker compose exec -T feedback python -m caldera.feedback.warm` in a fresh semantic-enabled offline stack to exercise real embeddings, pgvector and Redis. This writes one synthetic verified seed. The [completed local comparison](audit.md#three-arm-token-benchmark) records token counts and a reference-price estimate for the seeded duplicate workload.
 
 ## Verified knowledge with semantic processing
 
 [Private stack result](semantic.json) from [the CPU runner](https://github.com/guna2007/CALDERA/actions/runs/52268320515) used real embeddings, a cross-encoder for the seed, a verified synthetic resolution, PostgreSQL vector search and Redis hydration. Generation was simulated. The warm measurement used one verified candidate and excluded the embedder. It measured 5.4071 ms p95 across 1,000 matches, with 1,000 hits and zero false hits across 100 deployment mismatches. Embedding p95 was 14.7305 ms. Percentiles cannot be added to infer end-to-end latency. A larger and more varied knowledge corpus could change these results.
 
-## Measurement-backed project bullets
+## Historical measurement-backed project bullets
 
 - Implemented transactional webhook ingestion and reconciled 18,000 synthetic requests across steady and burst tests with zero observed loss and 7.89 ms steady p95.
 - Grouped 10,000 synthetic stack traces into five persisted incidents and tested broker outages, worker lease recovery and audited dead-letter replay.

@@ -3,6 +3,7 @@
 import asyncio
 import json
 import random
+import re
 import sys
 from datetime import UTC, datetime
 
@@ -19,6 +20,9 @@ LEVELS = ["info", "warning", "error", "critical"]
 
 async def assign(s, aid):
     a = await one(s, "SELECT * FROM alerts WHERE id=:a", a=aid)
+    if a is None:
+        print(json.dumps({"event": "orphan_alert"}))
+        return
     await run(s, "SELECT pg_advisory_xact_lock(hashtext(:env))", env=a.environment)
     if await one(s, "SELECT alert_id FROM memberships WHERE alert_id=:a", a=aid):
         return
@@ -59,16 +63,26 @@ async def assign(s, aid):
     else:
         iid = candidate.id
         revision = candidate.revision
-        if candidate.status not in ("collecting", "queued"):
+        if candidate.status != "collecting" and (
+            candidate.status != "queued"
+            or await one(
+                s,
+                "SELECT 1 FROM jobs WHERE incident_id=:i AND revision=:r AND attempts>0",
+                i=iid,
+                r=revision,
+            )
+        ):
             seen = await one(
                 s,
                 """SELECT 1 FROM memberships m JOIN alerts b ON b.id=m.alert_id
                 WHERE m.incident_id=:i AND b.service=:svc AND b.template=:t
-                AND (b.body->>'deployment_id') IS NOT DISTINCT FROM CAST(:dep AS text) LIMIT 1""",
+                AND (b.body->>'deployment_id') IS NOT DISTINCT FROM CAST(:dep AS text)
+                AND b.body->>'source'=:source LIMIT 1""",
                 i=iid,
                 svc=a.service,
                 t=a.template,
                 dep=a.body.get("deployment_id"),
+                source=a.body["source"],
             )
             if not seen:
                 revision += 1
@@ -211,6 +225,12 @@ async def maintain():
 
 
 async def handle(message):
+    # Only our own typed, ID-only outbox envelopes are deliverable. Reject
+    # malformed data without echoing the body or spinning in a requeue loop.
+    if message.type not in {"alert", "job"} or not re.fullmatch(rb"[0-9a-f]{32}", message.body):
+        print(json.dumps({"event": "invalid_envelope"}))
+        await message.reject(requeue=False)
+        return
     async with message.process(requeue=True):
         with tracer.start_as_current_span(
             "consume", context=extract(message.headers or {})
@@ -219,10 +239,8 @@ async def handle(message):
             if message.type == "alert":
                 async with factory().begin() as s:
                     await assign(s, ref)
-            elif message.type == "job":
-                await process(ref)
             else:
-                raise ValueError("Unknown delivery")
+                await process(ref)
             print(
                 json.dumps(
                     {

@@ -73,7 +73,7 @@ export const result = z
         service: id,
         occurred_at: timestamp,
         message: id,
-        tool: id,
+        tool: z.enum(["fetch_recent_git_commits", "check_service_health", "query_trace_dependencies", "fetch_related_logs"]),
       }),
     ),
     limitations: strings,
@@ -87,11 +87,16 @@ export const result = z
     "Unknown citation",
   )
   .refine(
+    (r) => Object.values(r.breakdown).reduce((a,b) => a+b, 0) === r.evidence_score,
+    "Inconsistent evidence score",
+  )
+  .refine(
     (r) =>
       r.outcome === "diagnosed"
         ? !!r.root_cause &&
           r.evidence_score >= 75 &&
-          r.evidence_ids.length > 0 &&
+          ["fetch_related_logs", "check_service_health"].every(tool =>
+            r.evidence.some(e => e.tool === tool && r.evidence_ids.includes(e.id))) &&
           r.breakdown.direct === 40 &&
           r.breakdown.corroboration === 25 &&
           !r.contradictions.length
@@ -115,7 +120,7 @@ export const incident = z.strictObject({
   history: z.array(result),
 });
 const unsafe =
-  /(?:authorization\s*:|bearer\s+|password\s*[:=]|token\s*[:=]|secret\s*[:=]|https?:\/\/|[a-z]:[\\/]|\/(?:users|home|tmp|etc)\/|\S+@\S+\.\S+)/i;
+  /(?:authorization|cookie\s*[:=]|client[_-]?secret|refresh[_-]?token|private key|(?:gh[pousr]_|AKIA)[\w-]{8,}|sk-[a-z0-9]{12}|(?:password|token|secret|api[_-]?key)[\\\x22\x27]*\s*[:=]|\/(?:var|opt|root|app|mnt|srv|usr|private)\/|bearer\s+|https?:\/\/|[a-z]:[\\/]|\/(?:users|home|tmp|etc)\/|\S+@\S+\.\S+)/i;
 export const recording = z
   .strictObject({
     version: z.literal(1),
@@ -123,7 +128,7 @@ export const recording = z
     run_id: id,
     mode: z.literal("simulated"),
     events: z
-      .array(z.strictObject({ offset_ms: number, label: id }))
+      .array(z.strictObject({ offset_ms: z.int().nonnegative(), label: id }))
       .nonempty(),
     incident,
   })
@@ -135,7 +140,9 @@ export const recording = z
     "Events out of order",
   )
   .refine(
-    ({ incident: i }) =>
+    ({ incident: i, scenario_id }) =>
+      i.status === "completed" && i.revision === 1 && !i.history.length &&
+      (i.result?.cache_status !== "hit" || (scenario_id === "cache" && i.result.model_route === "verified-reuse")) &&
       !!i.result &&
       i.revision === i.result.revision &&
       [i.result, ...i.history].every(

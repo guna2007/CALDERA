@@ -101,7 +101,9 @@ async def phase(client, hz, seconds):
         else None,
         "missing": len(accepted - records.keys()),
         "dlq": statuses["failed"],
-        "unfinished": unfinished,
+        "unfinished": unfinished - len(accepted - records.keys()),
+        "unassigned": sum(i in records and records[i] is None for i in accepted),
+        "duplicate_acceptances": counts["202"] - len(accepted),
         "completed": statuses["completed"],
         "drain_s": time.perf_counter() - end,
     }

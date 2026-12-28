@@ -9,7 +9,20 @@ dependencies = [
  "opentelemetry-sdk>=1.30,<2","prometheus-client>=0.21,<1",
 ]
 [project.optional-dependencies]
-semantic = ["sentence-transformers>=4,<6"]
+semantic = [
+ "sentence-transformers>=4,<6",
+ "torch==2.16.0+cpu; sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
+[[tool.uv.index]]
+name = 'pytorch-cpu'
+url = 'https://download.pytorch.org/whl/cpu'
+explicit = true
+
+[tool.uv.sources]
+torch = [
+ { index = "pytorch-cpu", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
+]
 [project.scripts]
 caldera = "caldera.cli:main"
 [build-system]
@@ -23,5 +36,6 @@ dev = ["ruff>=0.11","pytest>=8,<10"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 [tool.ruff]
+extend-exclude = [".agent", ".agent-work"]
 target-version = "py311"
 line-length = 100

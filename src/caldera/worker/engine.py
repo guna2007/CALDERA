@@ -105,6 +105,12 @@ async def investigate(incident_id, revision, alerts, *, session=None, redis=None
         evidence = []
         collection_failed = True
     candidate, points, required, contradictions = assess(evidence)
+    deployments = {}
+    for event in events:
+        if event.get("deployment_id"):
+            deployments.setdefault(event["service"], set()).add(event["deployment_id"])
+    if any(len(values) > 1 for values in deployments.values()):
+        contradictions.append("Signals span multiple deployments of the same service.")
     eligible = allowed(points, contradictions, bool(required))
     limitations = []
     groups = []
@@ -184,6 +190,12 @@ async def investigate(incident_id, revision, alerts, *, session=None, redis=None
             if (
                 e.tool == "fetch_recent_git_commits"
                 and cause.startswith(e.service + ": ")
+                and datetime.fromisoformat(e.occurred_at)
+                <= next(
+                    datetime.fromisoformat(item.occurred_at)
+                    for item in evidence
+                    if item.id == required[0]
+                )
                 and (match := re.match(r"Commit ([a-f0-9]{7,40})\b", e.message))
             ):
                 commit = match[1]

@@ -1,0 +1,26 @@
+% Standalone with pdflatex. In an existing resume, load hyperref and copy
+% the content between \begin{document} and \end{document}.
+\documentclass[10pt]{article}
+\usepackage[hidelinks]{hyperref}
+\setlength{\textwidth}{6.9in}
+\setlength{\oddsidemargin}{-0.2in}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{lmroman10-regular.otf}[BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf,Ligatures=TeX]
+\fi
+\pagestyle{empty}
+\begin{document}
+\noindent\textbf{CALDERA --- Cascading Alert \& Log Diagnostics Engine for Root-Cause Analysis}\\
+Autonomous Production Incident \& On-Call Triage Engine\\
+\textit{Python, FastAPI, PostgreSQL, RabbitMQ, Redis, pgvector, Docker, OpenTelemetry}\\
+\textbf{\href{https://github.com/guna2007/CALDERA}{GitHub}
+\textbar{} \href{https://guna2007.github.io/CALDERA/}{Interactive Demo}
+\textbar{} \href{https://github.com/guna2007/CALDERA\#evidence-flow}{Architecture}
+\textbar{} \href{https://github.com/guna2007/CALDERA/tree/main/reports}{Benchmarks}}
+\begin{itemize}
+  \item Engineered three event-driven microservices with a transactional outbox, idempotency keys and RabbitMQ dead-letter queues. Sustained \textbf{1,200 synthetic webhooks/min} at \textbf{7.89 ms p95} ingestion latency in Linux CI and reconciled all \textbf{18,000} accepted alerts.
+  \item Grouped \textbf{10,000 synthetic stack traces} into five recurring templates, reducing estimated inference cost by \textbf{99.65\%} versus raw input at reference token rates. Measured \textbf{5.41 ms p95} for 1,000 validated Redis and pgvector lookups after embedding.
+  \item Built a read-only triage agent with hybrid RAG, BM25, dense retrieval, cross-encoder reranking and reviewer-verified feedback. Retrieved the expected runbook in the top three for \textbf{27/27 diagnosable cases} in a 30-incident synthetic evaluation.
+\end{itemize}
+\end{document}

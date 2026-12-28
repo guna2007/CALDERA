@@ -11,7 +11,7 @@ CALDERA starts in `offline` mode. It never pulls weights on startup. A determini
 
 ## Local setup
 
-After running `uv run caldera setup`, install the optional semantic dependencies and fetch only model configuration, vocabulary and safetensors files. This step requires network access. CPU is sufficient. PyTorch wheels, model downloads and Docker layers need additional space beyond the weights.
+After running `uv run caldera setup`, install the optional semantic dependencies and fetch only model configuration, vocabulary and safetensors files. This step requires network access. CPU is sufficient. The Linux x86-64 image locks the CPU wheel from the [official PyTorch CPU index](https://download.pytorch.org/whl/cpu/torch/). PyTorch wheels, model downloads and Docker layers need additional space beyond the weights.
 
 ```sh
 uv sync --locked --extra semantic
@@ -49,7 +49,7 @@ The [Ollama chat API](https://docs.ollama.com/api/chat) receives a schema, deter
 
 The worker takes deduplicated logs from the incident snapshot. It queries only the additional synthetic streams present, such as metrics, trace edges and commits. The read-only tool outputs have typed fields and the model sees no execution interface. A supported fault prefix, a distinct matching metric, ordering and origin contribute 40, 25, 20 and 15 points. The model must cite the matching evidence and every downstream edge. Contradictions prevent diagnosis. A client controlling multiple synthetic sources could forge signals. Source labels alone are insufficient for trust in a real monitoring environment.
 
-A verified record is reusable only when service, deployment, environment, normalized signature, corroboration and cause agree. Redis holds short-lived hydrated entries. PostgreSQL checks active records and knowledge version on each lookup. With semantic assets, the database additionally requires cosine similarity of at least 0.95. Historical records indexed without embeddings remain eligible for lexical retrieval. Only a freshly verified record indexed with embeddings can participate in vector reuse. MemoryStore is limited to isolated replay and tests and uses exact context matching.
+A verified record is reusable only when service, deployment, environment, normalized signature, corroboration and cause agree. Redis holds short-lived hydrated entries. PostgreSQL checks active records and knowledge version on each lookup. With semantic assets, the database additionally requires cosine similarity of at least 0.95. Historical records indexed without embeddings remain eligible for lexical retrieval. Only a freshly verified record indexed with embeddings can participate in vector reuse. MemoryStore is limited to isolated evaluation and tests and uses exact context matching.
 
 ## Reproducing the measurements
 
@@ -60,7 +60,7 @@ uv run python -m caldera.feedback.evaluation
 
 The second command is the isolated evaluator used for [the recorded summary](../reports/investigation.json). Run from the checkout. The evaluator reads the gold file only after generating every result. It creates a new in-memory store per case, uses a fixed seed for the 10,000 duplicate records and separately measures 1,000 warm requests plus 100 deployment mismatches. The fixture repeats five fault patterns with deliberately distinct error codes. The held-out set changes symptoms and services within a small, known taxonomy. Its three ambiguous cases provide little statistical evidence. The in-memory timings exclude broker, database, gateway and Redis. The persisted incident count and end-to-end latency therefore remain unknown.
 
-For the optional slow token experiment, install semantic assets, enable the local Ollama profile and run the following command. It submits many local generations and performs pairwise aggregation. Raw, lexical RAG and clustered hybrid arms use the same seeded records, model and generation caps. Errors preserve partial counts. The cost estimate uses a reference price and does not imply payment.
+For the optional slow token experiment, install semantic assets, enable the local Ollama profile and run the following command. It submits many local generations and aggregates up to eight partial summaries per call. Each arm uses the same prompt, model, and one-citation output schema. Raw and lexical RAG batch the same uncollapsed events. The clustered arm processes those events before generation. Keep other inference jobs idle while measuring. Raw, lexical RAG and clustered hybrid arms use the same seeded records, model and generation caps. Errors preserve partial counts. The cost estimate uses a reference price and does not imply payment.
 
 ```sh
 docker compose exec -e CALDERA_TOKEN_TRIAL=yes feedback python -m caldera.feedback.evaluation

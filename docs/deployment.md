@@ -45,7 +45,7 @@ python deploy/rollout.py rehearse
 docker compose down
 ```
 
-The rehearsal tags the two built images as earlier and later versions and runs a temporary separate project. It exercises a fresh migration, backup validation, proxy checks, synthetic smoke, and return to the earlier tags with an unchanged schema. It does not test cross-version code compatibility. It never removes named volumes. For a clean repeat use a new project. Record CPU, RAM, disk, `docker compose stats --no-stream` and timings on the intended machine with its workload. No VM capacity claim follows from these examples. Allow room for two image sets, PostgreSQL growth and backups. Offline mode requires no GPU.
+Windows rehearsals store local release names in atomic pointer files to avoid requiring symlink privileges. The Linux VM uses symlinks. The rehearsal tags the two built images as earlier and later versions and runs a temporary separate project. It exercises a fresh migration, backup validation, proxy checks, synthetic smoke, and return to the earlier tags with an unchanged schema. It does not test cross-version code compatibility. It never removes named volumes. For a clean repeat use a new project. Record CPU, RAM, disk, `docker compose stats --no-stream` and timings on the intended machine with its workload. No VM capacity claim follows from these examples. Allow room for two image sets, PostgreSQL growth and backups. Offline mode requires no GPU.
 
 ## Automated checks and static publication
 

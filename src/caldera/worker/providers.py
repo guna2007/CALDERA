@@ -40,6 +40,9 @@ class Circuit:
         return True
 
     def finish(self, failed=False, retry=0):
+        # A late completion from a parallel request cannot close an open circuit.
+        if self.until and not self.probing:
+            return
         self.probing = False
         self.errors = self.errors + 1 if failed else 0
         delay = max(retry, 30 if self.errors >= 3 else 0)
@@ -91,7 +94,7 @@ def messages_for(evidence, passages, correction):
     ]
 
 
-async def remote(mode, model, messages, session):
+async def remote(mode, model, messages, session, *, evidence_limit=None):
     schema = Proposal.model_json_schema()
     headers = {}
     if mode == "ollama":
@@ -115,7 +118,7 @@ async def remote(mode, model, messages, session):
             }
             schema["properties"]["evidence_ids"] = {
                 "type": "array",
-                "maxItems": len(rows),
+                "maxItems": len(rows) if evidence_limit is None else min(len(rows), evidence_limit),
                 "items": {"type": "string", "enum": [e["id"] for e in rows]},
             }
         payload = {
@@ -214,7 +217,12 @@ async def generate(session, mode, complex_case, evidence, passages, cause, requi
                 circuit.finish()
                 break
             circuit.finish()
-            if not (0 <= inp <= 4096 and 0 <= out <= 512):
+            if (
+                type(inp) is not int
+                or type(out) is not int
+                or not isinstance(raw, str)
+                or not (0 <= inp <= 4096 and 0 <= out <= 512)
+            ):
                 break
             usage = usage or {"input": 0, "output": 0}
             usage["input"] += inp

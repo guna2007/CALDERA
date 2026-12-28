@@ -31,7 +31,10 @@ jobs:
           results = json.load(open("ingress.json"))
           for key in ("warmup", "steady", "burst"):
               row = results[key]
-              assert row["unique_accepted"] > 0 and not row["missing"] and not row["unfinished"] and not row["dlq"], row
+              expected = row["target_per_second"] * row["duration_s"]
+              assert row["responses"] == {"202": expected}, row
+              assert row["unique_accepted"] == row["completed"] == expected, row
+              assert not row["missing"] and not row["unfinished"] and not row["dlq"], row
           PY
       - if: always()
         run: if test -f .env; then docker compose down; fi

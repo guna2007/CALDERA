@@ -173,12 +173,14 @@ async def verify(session, alerts, result, review):
             },
         )
     if old:
-        await session.execute(
+        retired = await session.execute(
             sql("""
             UPDATE knowledge SET active=false WHERE incident_id=:old AND environment=:env
-              AND service=:svc AND version<:version"""),
+              AND service=:svc AND active AND version<:version RETURNING version"""),
             dict(**ctx, old=old, version=version),
         )
+        if not retired.first():
+            raise ValueError("No active document in this service and environment")
 
 
 def query_for(alerts):
@@ -288,8 +290,9 @@ async def search_runbooks(session, alerts, vector, limitations):
                       WITH ranked(key,embedding) AS (
                         VALUES {values} UNION ALL
                         SELECT {key_sql}, c.embedding {where} AND c.embedding IS NOT NULL
+                        AND {key_sql}=ANY(CAST(:keys AS text[]))
                       ) SELECT key FROM ranked ORDER BY embedding <=> CAST(:q AS vector),key LIMIT 10"""),
-                        dict(**params, q=str(vector)),
+                        dict(**params, q=str(vector), keys=list(docs)),
                     )
                     semantic = [key for key in ranked.scalars() if key in docs]
         except Exception:  # noqa: BLE001 - isolate optional driver and vector operator failures

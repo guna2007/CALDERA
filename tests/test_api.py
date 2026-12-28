@@ -1,13 +1,12 @@
-import asyncio
 import json
-from unittest.mock import patch
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from caldera.cli import setup
-from caldera.feedback.export import Recording, capture
+from caldera.feedback.export import Recording
 from caldera.gateway.main import app
 from caldera.shared.contracts import Alert, Review
 from caldera.worker.signals import scenario
@@ -35,6 +34,7 @@ def test_validation(monkeypatch):
         {"occurred_at": 123},
         {"occurred_at": "2026-12-01"},
         {"unknown": True},
+        {"message": "bad\x00event"},
     ):
         assert client.post("/v1/alerts", json=scenario("pool")[0] | bad).status_code == 422
     with pytest.raises(ValidationError):
@@ -45,7 +45,8 @@ def test_scrub_and_identity():
     a = scenario("pool")[0]
     a.update(
         message="user=canary email=canary@example.com 192.168.1.1 password=canary",
-        stack_trace="Authorization: Bearer canary",
+        stack_trace="Authorization: Bearer canary\nclient_secret=canary refresh_token=canary\n"
+        "eyJcanary.abcd.efgh\n-----BEGIN PRIVATE KEY-----\ncanary\n-----END PRIVATE KEY-----",
     )
     first = Alert(**a)
     assert "canary" not in json.dumps(first.clean())
@@ -58,12 +59,19 @@ def test_scrub_and_identity():
 
 
 def test_export_constraints():
-    with patch.dict("os.environ", CALDERA_MODE="offline"):
-        obj = asyncio.run(capture("cache")).model_dump()
+    records = json.loads(Path("dashboard/src/replays.json").read_text(encoding="utf8"))
+    obj = next(
+        Recording.model_validate(r).model_dump() for r in records if r["scenario_id"] == "cache"
+    )
     assert obj["incident"]["result"]["cache_status"] == "hit"
     for key, bad in (
         ("evidence_ids", ["unknown"]),
         ("prior_incident_id", None),
+        ("prior_incident_id", obj["incident"]["id"]),
+        ("evidence_score", 2),
+        ("evidence_ids", []),
+        ("limitations", ["client_secret=canary"]),
+        ("limitations", ["/var/lib/data"]),
         ("limitations", ["Bearer canary"]),
         ("headers", {}),
     ):

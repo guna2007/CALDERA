@@ -1,14 +1,51 @@
-# CALDERA
+# CALDERA — Cascading Alert & Log Diagnostics Engine for Root-Cause Analysis
 
-[Open the recorded dashboard](https://guna2007.github.io/CALDERA/) · [Walkthrough](docs/walkthrough.md) · [Measurements](reports/README.md) · [Model setup](docs/models.md) · [Deployment](docs/deployment.md)
+**Autonomous Production Incident & On-Call Triage Engine**
+
+[Interactive demo](https://guna2007.github.io/CALDERA/) · [Architecture](#evidence-flow) · [Benchmarks](reports/) · [Audit](reports/audit.md) · [Walkthrough](docs/walkthrough.md)
 
 When orders and payments time out together, which service failed first? CALDERA correlates alerts, looks for independent corroboration and shows an on-call engineer which observations support a cause. The included cascade points to the auth service's saturated database connection pool. Repeating a timeout alone leaves the investigation inconclusive.
 
 The public site is a six-case **recorded simulation**. The backend runs privately. All examples use synthetic telemetry. There is no remediation tool.
 
+## Engineering highlights
+
+- Engineered three event-driven microservices with a transactional outbox, idempotency keys and RabbitMQ dead-letter queues. Sustained **1,200 synthetic webhooks/min** at **7.89 ms p95** ingestion latency in Linux CI and reconciled all **18,000** accepted alerts.
+- Grouped **10,000 synthetic stack traces** into five recurring templates, reducing estimated inference cost by **99.65%** versus raw input at reference token rates. Measured **5.41 ms p95** for 1,000 validated Redis and pgvector lookups after embedding.
+- Built a read-only triage agent with hybrid RAG, BM25, dense retrieval, cross-encoder reranking and reviewer-verified feedback. Retrieved the expected runbook in the top three for **27/27 diagnosable cases** in a 30-incident synthetic evaluation.
+
+The [Linux CI measurements](reports/README.md) cover webhook acceptance and warm retrieval. The [local audit](reports/audit.md) measured 27.92 ms steady ingestion p95 on Windows. The cost comparison uses a duplicate-heavy synthetic workload, a single local model and reference token rates. It excludes model routing and billed savings.
+
 ![Recorded overview with four diagnosed, one inconclusive and one degraded case](docs/screenshots/overview-1440.png)
 
-## What the tests established
+[Independent engineering audit](reports/audit.md) · [Résumé source](docs/resume.tex)
+
+## What the project taught me
+
+| Engineering question | Design and tools | What the tests showed |
+| --- | --- | --- |
+| What happens when the broker stops? | Python 3.11, FastAPI, Pydantic, SQLAlchemy, asyncpg, PostgreSQL, Alembic, RabbitMQ and aio-pika | Writing the alert and outbox together kept ingress available. Killing the worker showed why a lease, a unique result and a late acknowledgement all matter. |
+| Which service failed first? | Event-time correlation, trace IDs, direct dependencies, template normalization and MiniLM embeddings | In the cascade, auth exhausted its database pool before orders and payments timed out. A simultaneous unrelated fault stayed separate. |
+| Can a runbook prove the cause? | BM25, pgvector cosine search, reciprocal rank fusion, Sentence Transformers and a MiniLM cross-encoder | Both retrieval modes found the relevant runbook in all 27 diagnosable cases. The model still needed current logs, independent metrics and a consistent timeline. |
+| When is it safe to reuse a review? | Redis, versioned PostgreSQL knowledge, deployment checks and evidence validation | A prior resolution matched 1,000 prepared requests and was rejected for 100 deployment mismatches. Only explicit verification adds retrieval data. |
+| How should a model failure appear? | Ollama, Qwen 2.5, schema validation, bounded generation and circuit breakers | A provider failure produced a degraded result. Counting it as a correct abstention would inflate the evaluation. |
+| What can a visitor verify? | React, TypeScript, Vite, Zod, Playwright, OpenTelemetry spans, structured logs and Prometheus metrics | The public replay worked without backend requests at 390 and 1440 px. In the private stack, trace context follows an alert from ingress to consumption. |
+| How do releases recover? | Docker Compose, Caddy, GitHub Actions, uv, npm, Ruff, pytest and actionlint | A local rehearsal verified readable backups and rollback with an unchanged schema. A schema change requires operator recovery. |
+
+### Retrieval and diagnosis
+
+[Retrieval implementation](src/caldera/worker/knowledge.py) · [Evidence gate](src/caldera/worker/signals.py) · [Evaluation](src/caldera/feedback/evaluation.py) · [Model setup](docs/models.md) · [Deployment](docs/deployment.md)
+
+With semantic assets installed, the worker filters active passages by environment and service, retrieves up to ten lexical and ten dense candidates, fuses their ranks, then reranks up to ten passages and returns three. Without those assets it labels the reduced BM25 path. The live stack uses pgvector. The isolated evaluator scores dense vectors in memory.
+
+| Qwen 2.5 0.5B configuration | Runbook Recall@3 | Correct root causes | Correct abstentions | Degraded |
+| --- | ---: | ---: | ---: | ---: |
+| BM25 | 27/27 | 13/27 | 0/3 | 17/30 |
+| Hybrid retrieval and reranking | 27/27 | 18/27 | 0/3 | 12/30 |
+
+The same five active runbooks cover the five supported fault families. That makes retrieval relatively easy. The hybrid run returned five additional correct diagnoses, but these two runs cannot isolate the effect of reranking. All three ambiguous cases degraded in both runs. The deterministic simulation abstained on all three in a separate policy test.
+
+## Historical Linux CI measurements
 
 | Synthetic experiment | Result |
 | --- | --- |
@@ -109,14 +146,15 @@ Alerts are limited to 256 KiB. Invalid payloads return 422, oversized alerts 413
 ```sh
 uv run caldera demo --scenario ambiguous
 uv run caldera eval
-uv run caldera export-replay > dashboard/src/replays.json
+uv run caldera export-replay > replay.tmp.json
+# After a successful export, replace dashboard/src/replays.json with replay.tmp.json.
 uv run caldera replay --job-id FAILED_JOB_ID --actor LOCAL_OPERATOR
 docker compose ps
 docker compose logs --tail 60 gateway worker feedback
 docker compose down
 ```
 
-Demo choices are pool, cascade, deploy, ambiguous, cache and outage. Only one runs at a time. Every run has a new environment. The cache case first verifies a separate synthetic resolution. Export executes the same investigation engine with isolated memory and simulated generation. It never copies live incident data. Redirect using a UTF-8 shell such as PowerShell 7.4+. See [benchmarks](reports/README.md) before running `uv run caldera load`. Use a new Compose project to reset a test environment without deleting volumes.
+Demo choices are pool, cascade, deploy, ambiguous, cache and outage. Only one runs at a time. Every run has a new environment. The cache case first verifies a separate synthetic resolution. Export requires a running offline Compose stack. It starts six new isolated demo runs through the gateway, checks their stored revisions and verified seed, and emits only the replay schema. Allow about a minute. Avoid redirecting over a working recording until the command succeeds. Redirect using a UTF-8 shell such as PowerShell 7.4+. See [benchmarks](reports/README.md) before running `uv run caldera load`. Use a new Compose project to reset a test environment without deleting volumes.
 
 | Mode | Generation | Retrieval |
 | --- | --- | --- |
@@ -144,6 +182,6 @@ npx playwright install chromium
 npm run browser
 ```
 
-The default dashboard build produces dist/replay. The live build produces dist/live. With isolated Compose services running, set CALDERA_INTEGRATION=1 before running pytest from the root. In dashboard, run `node tests/connected.mjs` with port 5173 free. The separate browser suite tests a stopped backend and intercepted permission errors. The CI-only failure drill stops processes in its disposable project.
+The default dashboard build produces dist/replay. The live build produces dist/live. With isolated Compose services running, set CALDERA_INTEGRATION=1 before running pytest from the root. In dashboard, run `node tests/connected.mjs` with port 5173 free. The separate browser suite tests a stopped backend and intercepted permission errors. The recovery drill stops processes in its disposable project. For a local rehearsal use a fresh project named caldera-audit followed by digits. Set both COMPOSE_PROJECT_NAME and CALDERA_DISPOSABLE_PROJECT to that exact name before starting it and running `uv run python scripts/failures.py`.
 
 If Docker cannot connect, check `docker info` and start the Linux engine. For a 401, check token scope. For a 409, reload the latest revision. For a persistent collecting state inspect worker health, RabbitMQ and outbox backlog. If semantic assets are missing, the investigation lists its lexical fallback. Use the [delivery runbook](docs/deployment.md) for release, backup and rollback. No VM or hosted inference account is required.

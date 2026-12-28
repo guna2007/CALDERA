@@ -3,17 +3,19 @@
 import json
 import os
 import re
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Literal, get_args
-from uuid import uuid4
 
 from pydantic import Field, model_validator
 
+from caldera.cli import demo
 from caldera.shared.contracts import Scenarios, Strict
-from caldera.worker.engine import MemoryStore, Result, investigate, scenario, verify
+from caldera.shared.db import factory, one, snapshot
+from caldera.worker.engine import Result
+from caldera.worker.signals import allowed, assess, scenario
 
 unsafe = re.compile(
-    r"authorization\s*:|bearer\s+|(?:password|token|secret|api[_-]?key)\s*[:=]|https?://|[a-z]:[\\/]|/(?:users|home|tmp|etc)/|\S+@\S+\.\S+|ghp_|sk-[a-z0-9]{12}",
+    r"authorization|cookie\s*[:=]|client[_-]?secret|refresh[_-]?token|private key|(?:gh[pousr]_|AKIA)[\w-]{8,}|(?:password|token|secret|api[_-]?key)[\\\x22\x27]*\s*[:=]|/(?:var|opt|root|app|mnt|srv|usr|private)/|bearer\s+|https?://|[a-z]:[\\/]|/(?:users|home|tmp|etc)/|\S+@\S+\.\S+|ghp_|sk-[a-z0-9]{12}",
     re.IGNORECASE,
 )
 
@@ -56,38 +58,39 @@ class Recording(Strict):
             p.id for p in r.passages
         }:
             raise ValueError("Unverified citation")
-        if r.cache_status == "hit" and not r.prior_incident_id:
+        cause, points, refs, conflicts = assess(r.evidence)
+        if points != r.breakdown.model_dump() or sum(points.values()) != r.evidence_score:
+            raise ValueError("Inconsistent evidence score")
+        if r.outcome == "diagnosed":
+            if (
+                not cause
+                or r.root_cause != cause
+                or r.contradictions
+                or not allowed(points, conflicts, bool(refs) and set(refs) <= set(r.evidence_ids))
+            ):
+                raise ValueError("Unsupported diagnosis")
+        elif r.root_cause is not None:
+            raise ValueError("Cause requires diagnosis")
+        if r.cache_status == "hit" and (
+            not r.prior_incident_id
+            or r.prior_incident_id == r.incident_id
+            or self.scenario_id != "cache"
+            or r.model_route != "verified-reuse"
+        ):
             raise ValueError("Missing verified prior")
         if any(a.offset_ms > b.offset_ms for a, b in zip(self.events, self.events[1:])):
             raise ValueError("Invalid event order")
         return self
 
 
-def new_id():
-    return uuid4().hex
-
-
-async def capture(name):
-    store = MemoryStore()
-    if name == "cache":
-        prior = [dict(a, id=new_id()) for a in scenario("pool")]
-        previous = await investigate(new_id(), 1, prior, session=store)
-        if previous["root_cause"] != "orders: connection pool exhaustion":
-            raise ValueError("Unexpected seed cause")
-        await verify(
-            store,
-            prior,
-            previous,
-            {
-                "verified": True,
-                "reviewer": "synthetic-reviewer",
-                "corrected_cause": previous["root_cause"],
-                "resolution": "Confirmed pool utilization and released idle sessions.",
-                "evidence_ids": previous["evidence_ids"],
-            },
-        )
-    rows = [dict(a, id=new_id()) for a in scenario(name)]
-    iid = new_id()
+def recording(name, rid, incident, rows, finished):
+    # Restrict replay to the exact synthetic event stream created by this run.
+    expected = scenario(name)
+    for row, spec in zip(rows, expected, strict=True):
+        if row["environment"] != "demo-" + rid or any(
+            row.get(k) != spec[k] for k in ("service", "message", "source", "deployment_id")
+        ):
+            raise ValueError("Unexpected demo data")
     start = datetime.fromisoformat(rows[0]["occurred_at"])
     events = [
         Event(
@@ -98,33 +101,48 @@ async def capture(name):
         )
         for a in rows
     ]
-    result = await investigate(iid, 1, rows, session=store, outage=name == "outage")
-    if name == "cache" and (
-        result["cache_status"] != "hit" or result["prior_incident_id"] != previous["incident_id"]
-    ):
-        raise ValueError("Verified reuse unavailable")
     events.append(
         Event(
-            offset_ms=events[-1].offset_ms + result["latency_ms"], label="Investigation completed"
+            offset_ms=round((finished - start).total_seconds() * 1000),
+            label="Investigation completed",
         )
     )
     return Recording(
-        version=1,
-        scenario_id=name,
-        run_id=new_id(),
-        mode="simulated",
-        events=events,
-        incident=Incident(
-            id=iid,
-            severity=rows[0]["severity"],
-            services=result["affected_services"],
-            created_at=datetime.now(UTC).isoformat(),
-            status="completed",
-            revision=1,
-            result=result,
-            history=[],
-        ),
+        version=1, scenario_id=name, run_id=rid, mode="simulated", events=events, incident=incident
     )
+
+
+async def capture(name):
+    rid, incident = await demo(name, include_run=True)
+    iid = incident["id"]
+    async with factory()() as session:
+        rows = await snapshot(session, iid, 1)
+        result = incident["result"]
+        completed = await one(
+            session,
+            """
+            SELECT v.finished FROM runs r JOIN jobs j USING(incident_id)
+            JOIN revisions v ON j.id=v.job_id WHERE r.id=:rid AND r.scenario=:name
+            AND r.status='completed' AND j.incident_id=:iid AND j.revision=1
+            """,
+            rid=rid,
+            name=name,
+            iid=iid,
+        )
+        if name == "cache":
+            prior = await one(
+                session,
+                """
+                SELECT 1 FROM knowledge WHERE incident_id=:prior AND active
+                AND environment=:env AND cause=:cause AND provenance->>'reviewer'='synthetic-reviewer'
+                """,
+                prior=result["prior_incident_id"],
+                env="demo-" + rid,
+                cause=result["root_cause"],
+            )
+            if result["cache_status"] != "hit" or not prior:
+                raise ValueError("Missing verified seed")
+        return recording(name, rid, incident, rows, completed.finished)
 
 
 async def export():

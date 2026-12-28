@@ -26,12 +26,17 @@ async function request(
       cache: "no-store",
     },
   );
-  if (r.status === 409)
+  if (r.status === 409) {
+    const conflict = await r.json().catch(() => null);
+    if (conflict?.detail === "Revision already verified")
+      throw new Error("This revision already has a verified resolution.");
     throw new Error(
       feedback
         ? "Stale revision. Refresh and review the current evidence before resubmitting."
         : "A demo is already running.",
     );
+  }
+  if (r.status === 422) throw new Error("Invalid review or demo fields. Check the evidence and field lengths.");
   if ([401, 403].includes(r.status))
     throw new Error("Access denied. Check the token scope.");
   if (r.status === 429)
@@ -95,11 +100,11 @@ function Review({ item, token }: { item: Incident; token: string }) {
       </label>
       <label>
         Corrected cause
-        <textarea name="corrected_cause" />
+        <textarea name="corrected_cause" maxLength={500} />
       </label>
       <label>
         Resolution
-        <textarea name="resolution" />
+        <textarea name="resolution" maxLength={2000} />
       </label>
       <fieldset>
         <legend>Supporting evidence</legend>
