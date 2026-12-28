@@ -1,0 +1,45 @@
+name: Local CPU inference check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inference.yml']
+permissions:
+  contents: read
+jobs:
+  ollama:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: inference${{ github.run_id }}
+      CALDERA_MODE: ollama
+      OLLAMA_MODEL: qwen2.5:0.5b
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install uv==0.13.13
+      - name: Check resources and stage pinned runtime
+        run: |
+          uv sync --locked
+          uv run --locked caldera setup
+          df -h .
+          test "$(df -Pk . | tail -1 | awk '{print $4}')" -gt 7000000
+          docker compose --profile models up -d ollama
+          docker compose exec -T ollama ollama pull "$OLLAMA_MODEL" 2>pull.log
+          docker compose exec -T ollama ollama list | grep a8b0c5157701
+          docker compose --profile models up --build -d --wait --wait-timeout 180
+      - name: Run real generation on synthetic cases with lexical retrieval
+        run: |
+          docker compose exec -T feedback caldera eval > local.json
+          cat local.json
+          python - <<'PY'
+          import json
+          data=json.load(open("local.json"))
+          assert data["mode"]=="ollama" and data["held_out"]["degraded"]<30
+          PY
+      - if: always()
+        run: if test -f .env; then docker compose --profile models down; fi
