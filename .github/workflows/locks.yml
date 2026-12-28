@@ -1,0 +1,53 @@
+name: Bootstrap missing locks
+on:
+  push:
+    paths:
+      - pyproject.toml
+      - dashboard/package.json
+      - .github/workflows/locks.yml
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        if: hashFiles('uv.lock') == ''
+        with:
+          python-version: '3.11'
+      - name: Resolve Python packages
+        id: resolve
+        if: hashFiles('uv.lock') == ''
+        run: |
+          python -m pip install uv==0.13.13
+          uv lock
+      - uses: actions/upload-artifact@v7
+        if: steps.resolve.outcome == 'success'
+        with:
+          name: python-lock
+          path: uv.lock
+          if-no-files-found: error
+  node:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        if: hashFiles('dashboard/package.json') != '' && hashFiles('dashboard/package-lock.json') == ''
+        with:
+          node-version: 22.14.0
+      - name: Resolve JS packages
+        id: resolve
+        if: hashFiles('dashboard/package.json') != '' && hashFiles('dashboard/package-lock.json') == ''
+        working-directory: dashboard
+        run: npm install --package-lock-only --ignore-scripts
+      - uses: actions/upload-artifact@v7
+        if: steps.resolve.outcome == 'success'
+        with:
+          name: npm-lock
+          path: dashboard/package-lock.json
+          if-no-files-found: error
